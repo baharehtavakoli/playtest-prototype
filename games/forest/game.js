@@ -1,6 +1,9 @@
 // Mossbound: walk through a bright low-poly forest at golden hour and find glowing mushrooms. Built entirely in code.
 import * as THREE from 'three';
 import {social} from '../_kit/social.js';
+import {sound} from '../_kit/sound.js';
+const sfx = sound({root:60, scale:[0,2,4,6,7,9,11], tempo:.8, air:'birds', pad:[0,4,7,11]});
+let ready = false;
 import {setup, followSun, rng, fbm, mat, PAL, Instancer, plantTree, plantFlower, house, person, animatePerson, nameTag, glowTexture, controls, post, clamp, lerp, smooth, angleDiff} from '../_kit/kit.js';
 
 const R = rng(23);
@@ -209,10 +212,10 @@ function frame(now){
     const d = Math.hypot(c.x-pos.x, c.z-pos.z);
     if(play && d < 1.7){ c.got = true; c.g.visible = false; S.found++; S.score += 100 + Math.max(0, 60-Math.floor(S.play/10))*2;
       const mate = soc.mate(), together = mate && soc.dist(mate) < 10; if(together){ S.score += 50; if(R()<.5) soc.say(mate, pick(['Yay, we found it! 🎉','Nice one! ✨','Teamwork 🙌'])); }
-      msg(`+ Glowcap! <br><small>${together?`found with ${mate.name} +50`:`${S.found} of ${caps.length}`}</small>`); hud(); post({type:'score', score:S.score}); session++; post({type:'progress', n:session}); saveNow();
+      msg(`+ Glowcap! <br><small>${together?`found with ${mate.name} +50`:`${S.found} of ${caps.length}`}</small>`); hud(); post({type:'score', score:S.score}); session++; post({type:'progress', n:session}); saveNow(); sfx.pickup(S.found);
       burst.position.set(c.x, heightAt(c.x,c.z)+.6, c.z); burst.visible = true; burstT = 0; bVel.length = 0;
       for(let k=0;k<BN;k++){ bPos[k*3]=bPos[k*3+1]=bPos[k*3+2]=0; bVel.push([(R()-.5)*5, 2+R()*4, (R()-.5)*5]); }
-      if(S.found === caps.length){ S.score += 2000; hud(); S.state='over'; post({type:'gameover', score:S.score}); post({type:'save', data:{got:[], score:0}});
+      if(S.found === caps.length){ sfx.win(); S.score += 2000; hud(); S.state='over'; post({type:'gameover', score:S.score}); post({type:'save', data:{got:[], score:0}});
         $('over-p').textContent = `Score ${S.score.toLocaleString()} · time ${fmtT(S.play)}`; $('over').classList.remove('hidden'); }
       continue; }
     if(d < nd){ nd = d; near = c; } }
@@ -267,6 +270,7 @@ function frame(now){
   target.set(pos.x, pos.y + 1.6, pos.z); camera.lookAt(target);
   followSun(sun, pos, SUN_OFF);
   renderer.render(scene, camera);
+  if(!ready){ ready = true; post({type:'ready'}); }
   requestAnimationFrame(frame);
 }
 hud(); requestAnimationFrame(frame);

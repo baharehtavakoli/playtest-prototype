@@ -6,12 +6,7 @@ Games in the feed:
 
 - **Lantern Town** (`games/lantern`): generated with ChatGPT from the prompt in `../chatgpt-prompt.md`, then edited by Claude (sky that turns from sunset to night as lanterns are lit, camera, end screen on phones, fireworks, mission progress and saved progress for the platform). three.js 0.170.0 from the jsDelivr CDN. Maker shown with it (Lumen Studio) is fictional.
 
-No longer in the feed (files kept on disk, not linked from the app):
-
-- **Orbit Hop** (`games/orbit`): an earlier 2D game made for this prototype.
-- **HexGL** (`games/hexgl`), by BKcore (Thibaut Despoulain): MIT, https://github.com/BKcore/HexGL. Google Analytics script removed.
-- **Sketchbook** (`games/sketchbook`), by swift502: MIT, https://github.com/swift502/Sketchbook. Only the prebuilt `build` folder.
-- **Tower Building** (`games/tower`), by iamkun: MIT, https://github.com/iamkun/tower_game. Google Analytics tag removed.
+Removed on 2026-12-14 to keep the site small (still in the Git history): Orbit Hop, and the open-source demos HexGL (BKcore, MIT), Sketchbook (swift502, MIT) and Tower Building (iamkun, MIT).
 
 Images:
 

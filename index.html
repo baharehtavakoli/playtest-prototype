@@ -23,7 +23,7 @@
   <main id="screens">
     <!-- FEED -->
     <section class="screen active" id="s-feed">
-      <div class="feed-top"><span>Following</span><span class="on">For you</span><span>New</span></div>
+      <div class="feed-top"><button data-f="following">Following</button><button data-f="for" class="on">For you</button><button data-f="new">New</button></div>
       <div id="feed"></div>
     </section>
     <!-- DISCOVER -->
@@ -47,12 +47,16 @@
     </section>
     <!-- PROFILE -->
     <section class="screen scroll" id="s-profile">
-      <div class="prof-head"><img class="avatar big" src="img/avatars/You.svg" alt="Your avatar"><h1 class="h1 c">You</h1><p class="muted c">Tester · prototype account</p></div>
+      <div class="prof-head"><img class="avatar big" src="img/avatars/You.svg" alt="Your avatar"><h1 class="h1 c">You</h1><p class="muted c" id="prof-role">Tester · prototype account</p></div>
+      <div class="seg" id="prof-seg"><button data-v="tester" class="on">Tester</button><button data-v="maker">Maker</button></div>
+      <div id="prof-tester">
       <div id="prof-level"></div>
       <div class="stats" id="prof-stats"></div>
       <h2 class="h2">Your feedback</h2>
       <div id="prof-feedback"></div>
       <button class="btn ghost" id="reset">Reset prototype data</button>
+      </div>
+      <div id="prof-maker" class="hidden"></div>
     </section>
     <!-- GAME PAGE -->
     <section class="screen scroll sub" id="s-game"></section>
@@ -95,6 +99,20 @@
     <div class="chips wrap dc-ch"><span class="chip"># general</span><span class="chip"># feedback</span><span class="chip"># screenshots</span><span class="chip"># find-a-friend</span></div>
     <button class="btn dc-join">Join the server</button>
     <button class="dc-inv">Invite friends to play</button>
+  </div>
+
+  <!-- first visit -->
+  <div id="welcome" class="hidden">
+    <div class="w-glow"></div>
+    <div class="w-logo"><i data-i="play"></i></div>
+    <h1 class="w-t">Play new games<br>before anyone else</h1>
+    <p class="w-sub">Makers share early builds here. You play, they listen.</p>
+    <div class="w-steps">
+      <div class="w-step"><span class="w-n">1</span><div><b>Swipe to find a game</b><small>Every card is a live world you can enter right away</small></div></div>
+      <div class="w-step"><span class="w-n">2</span><div><b>Join and finish a short mission</b><small>A few minutes, no download, no sign-up</small></div></div>
+      <div class="w-step"><span class="w-n">3</span><div><b>Tell the maker what you think</b><small>Helpful feedback earns points and rewards</small></div></div>
+    </div>
+    <button class="btn">Let’s play</button>
   </div>
 
   <div id="toast" class="hidden"></div>

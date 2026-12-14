@@ -15,23 +15,20 @@ const MAKERS = {
   theo:{name:'Theo Brandt', type:'Solo maker', img:AV('Theo'), bio:'Slow, cozy forests to get lost in.'},
   sam:{name:'Sam Okafor', type:'Solo maker', img:AV('Sam'), bio:'Castles, sieges and very stubborn walls.'},
   lee:{name:'Lee Park', type:'Solo maker', img:AV('Lee'), bio:'Survival games where the night really matters.'},
-  tower:{name:'iamkun', type:'Open source', img:AV('studio-iamkun'), bio:'Author of the open-source HTML5 game “Tower Building”, used here as a demo with credit.', os:true},
-  hexgl:{name:'BKcore', type:'Open source', img:AV('studio-BKcore'), bio:'Author of HexGL, an open-source futuristic racing game, used here as a demo with credit.', os:true},
-  sketchbook:{name:'swift502', type:'Open source', img:AV('studio-swift502'), bio:'Author of Sketchbook, an open-source 3D playground, used here as a demo with credit.', os:true},
 };
 const PEOPLE = ['Nova','Mira','Tidebit','PixelOwl','Juno','Rafi','Sam','Lee','Ava','Theo'];
 const pname = p => p==='PixelOwl' ? 'Pixel Owl' : p;
 
 const GAMES = [
-  {id:'glide', title:'Skyward Glide', maker:'lumen', genres:['Open-world','Adventure'], src:'games/glide/index.html', cover:'games/glide/cover.jpg', badge:'PLAYTEST · v0.4', grad:['#3d9bff','#ffd9a8'],
+  {id:'glide', added:Date.parse('2026-12-01'), tip:'Drag anywhere to steer · fly through the glowing rings', title:'Skyward Glide', maker:'lumen', genres:['Open-world','Adventure'], src:'games/glide/index.html', cover:'games/glide/cover.jpg', badge:'PLAYTEST · v0.4', grad:['#3d9bff','#ffd9a8'],
    reward:'+50 pts · Golden Glider skin', pts:50, time:'3–5 min', mission:{text:'Fly through 8 rings', goal:8, mins:4}, community:{unit:'rings flown', goal:20000, base:13460}, cont:sv=>`Continue · ring ${sv.target+1}`, q:'Did the sparkling air (thermals) feel easy to find and use?',
    seed:{sum:46*4.6, n:46, plays:12400}, rewards:[['Golden Glider skin','Rate one build'],['Early access to v0.5','3 helpful reviews'],['Your name in the credits','Top 20 tester']],
    live:{n:132, world:'Sunset Isles', events:[['Nova','flew through 12 rings'],['Theo','joined the sky'],['Mira','is riding a thermal with 3 friends'],['Sam','unlocked the Golden Glider']]}},
-  {id:'mossbound', title:'Mossbound', maker:'theo', genres:['Open-world','Cozy'], src:'games/forest/index.html', cover:'games/forest/cover.jpg', badge:'PLAYTEST · v0.2', grad:['#62bdff','#86de5a'],
+  {id:'mossbound', added:Date.parse('2026-12-08'), tip:'Left thumb walks · right thumb looks around', title:'Mossbound', maker:'theo', genres:['Open-world','Cozy'], src:'games/forest/index.html', cover:'games/forest/cover.jpg', badge:'PLAYTEST · v0.2', grad:['#62bdff','#86de5a'],
    reward:'+40 pts · Lantern hat', pts:40, time:'3–6 min', mission:{text:'Find 10 glowing mushrooms', goal:10, mins:5}, community:{unit:'glowcaps found', goal:5000, base:3120}, cont:sv=>`Continue · ${sv.got.length}/30 found`, q:'Did the arrow help you find the glowing mushrooms?',
    seed:{sum:31*4.5, n:31, plays:5200}, rewards:[['Lantern hat','Rate one build'],['Name a mushroom','Top 10 tester']],
    live:{n:58, world:'Golden-hour forest', events:[['Tidebit','is fishing at the pond'],['Juno','found 18 glowcaps'],['Ava','joined the forest'],['Rafi','is resting by the campfire']]}},
-  {id:'lantern', title:'Lantern Town', maker:'lumen', genres:['Cozy','Open-world'], src:'games/lantern/index.html', cover:'games/lantern/cover.jpg', badge:'PLAYTEST · v0.1', grad:['#ff8a5c','#2b2c55'],
+  {id:'lantern', added:Date.parse('2026-12-14'), tip:'Left thumb rides · ride close to a lantern to light it', title:'Lantern Town', maker:'lumen', genres:['Cozy','Open-world'], src:'games/lantern/index.html', cover:'games/lantern/cover.jpg', badge:'PLAYTEST · v0.1', grad:['#ff8a5c','#2b2c55'],
    reward:'+45 pts · Golden scooter', pts:45, time:'4–8 min', q:'Did the town feel more alive as the evening came on?', mission:{text:'Light 8 lanterns', goal:8, mins:4}, community:{unit:'lanterns lit', goal:8000, base:5210}, cont:sv=>`Continue · ${sv.lit.length}/25 lit`,
    seed:{sum:22*4.4, n:22, plays:2900}, rewards:[['Golden scooter','Rate one build'],['Your name on a street sign','Top 10 tester']],
    live:{n:94, world:'Harbour at sunset', events:[['Mira','lit the lighthouse road'],['Rafi','joined the town'],['Juno','lit 12 lanterns'],['Nova','is racing Pip around the square']]}},
@@ -41,15 +38,20 @@ const GAMES = [
   {id:'keepfall', title:'Keepfall', maker:'sam', genres:['Strategy'], cover:'img/kenney/castle-kit.png', soon:true, wait:540, grad:['#5a4a3a','#2a2147'], blurb:'Hold your keep for seven nights. Allies can send stones and archers.'},
   {id:'lastember', title:'Last Ember', maker:'lee', genres:['Survival','Open-world'], cover:'img/kenney/survival-kit.png', soon:true, wait:980, grad:['#6b3a1b','#2a1b10'], blurb:'Keep the fire alive. Nights are long and the woods are shared.'},
 ];
-const PLAYABLE = GAMES.filter(g => g.src);
+let PLAYABLE = []; // filled once the saved state (and the maker's own uploads) is loaded
 const TAGS = ['Fun','Beautiful','Confusing','Too hard','Laggy','Want more'];
 const RIVALS = [['Nova',1240,'Open-world specialist'],['Mira',1105,'38 tests'],['Tidebit',960,'31 tests'],['PixelOwl',720,'24 tests'],['Juno',430,'15 tests'],['Rafi',180,'6 tests']];
-const coverBg = g => `background:url('${g.cover}') center/cover no-repeat, linear-gradient(160deg,${g.grad[0]},${g.grad[1]})`;
+const coverBg = g => `background:${g.cover?`url('${g.cover}') center/cover no-repeat, `:''}linear-gradient(160deg,${g.grad[0]},${g.grad[1]})`;
 
 // ---------- state ----------
 const KEY='pp_state_v1';
 let S = JSON.parse(localStorage.getItem(KEY)||'null') || {points:0, tests:[], saved:[]};
 S.waitlist = S.waitlist || []; S.progress = S.progress || {}; S.missions = S.missions || {}; S.community = S.community || {};
+S.following = S.following || []; S.uploads = S.uploads || [];
+// a maker's own uploads are games too: they show in the feed, New tab and Discover
+MAKERS.you = {name:S.studio||'Your studio', type:'Maker', img:AV('You'), bio:'Your games on Playtest. Upload a build from your profile.'};
+S.uploads.forEach(u=>GAMES.push(u));
+PLAYABLE = GAMES.filter(g => g.src);
 const save = () => localStorage.setItem(KEY, JSON.stringify(S));
 const $ = s => document.querySelector(s);
 const game = id => GAMES.find(g => g.id===id);
@@ -95,15 +97,23 @@ function closeSub(id){ $('#s-'+id).classList.remove('active'); }
 
 // ---------- feed ----------
 const feed = $('#feed');
+let MODE = 'for', LIST = PLAYABLE;
+function listFor(m){ if(m==='following') return PLAYABLE.filter(g=>S.following.includes(g.maker) || S.saved.includes(g.id));
+  if(m==='new') return [...PLAYABLE].sort((a,b)=>(b.added||0)-(a.added||0)); return PLAYABLE; }
+function setMode(m){ stopPlaying(); MODE=m; LIST=listFor(m); document.querySelectorAll('.feed-top button').forEach(b=>b.classList.toggle('on', b.dataset.f===m));
+  activeIdx=-1; buildFeed(); feed.scrollTop=0; if(LIST.length) activateCard(0); }
+document.querySelectorAll('.feed-top button').forEach(b=>b.onclick=()=>setMode(b.dataset.f));
 // spots where other players' bubbles float over the game preview (top %, left %)
 const SPOTS = [[24,8],[34,58],[46,16],[18,62]];
 function buildFeed(){
-  feed.innerHTML = PLAYABLE.map((g,i)=>{ const m=MAKERS[g.maker], r=ratingOf(g), L=g.live;
+  if(!LIST.length){ feed.innerHTML = `<div class="feed-empty"><div class="fe-i">${icon('users')}</div><h3>Nothing here yet</h3><p>Follow makers or save games, and their new builds will show up here.</p><button class="btn" data-go>Find games to follow</button></div>`;
+    feed.querySelector('[data-go]').onclick=()=>showTab('discover'); return; }
+  feed.innerHTML = LIST.map((g,i)=>{ const m=MAKERS[g.maker], r=ratingOf(g), L=g.live;
     const crowd = L.events.map(e=>e[0]);
     const bubbles = crowd.slice(0,4).map((p,k)=>`<div class="bubble" style="top:${SPOTS[k][0]}%;left:${SPOTS[k][1]}%;animation-delay:${k*-1.3}s"><img src="${AV(p)}" alt=""><span>${pname(p)}</span></div>`).join('');
     return `
   <article class="card" data-i="${i}" style="${coverBg(g)}">
-    <div class="frame-slot"></div>
+    <div class="frame-slot"></div>${MODE==='new' && Date.now()-(g.added||0) < 9*864e5 ? '<span class="new-tag">NEW</span>':''}
     <div class="cover"></div>
     <div class="live-layer">
       <div class="live-pill"><span class="dot"></span>LIVE · ${L.n} in ${L.world}</div>
@@ -128,7 +138,7 @@ function buildFeed(){
     </div>
   </article>`}).join('');
   feed.querySelectorAll('.card').forEach(card=>{
-    const g = PLAYABLE[+card.dataset.i];
+    const g = LIST[+card.dataset.i];
     card.querySelector('.cover').onclick = () => startPlaying(card);
     card.querySelectorAll('[data-maker]').forEach(el=>el.onclick=()=>openMaker(el.dataset.maker));
     card.querySelectorAll('[data-act]').forEach(el=>el.onclick=()=>{
@@ -145,7 +155,7 @@ function buildFeed(){
 }
 // the activity line under the game rotates through what other players are doing
 let tick=0;
-setInterval(()=>{ const card=feed.children[activeIdx]; if(!card||card.classList.contains('playing')) return; const ev=PLAYABLE[activeIdx].live.events; tick=(tick+1)%ev.length;
+setInterval(()=>{ const card=feed.children[activeIdx]; if(!card||card.classList.contains('playing')) return; const ev=LIST[activeIdx].live.events; tick=(tick+1)%ev.length;
   const t=card.querySelector('.ticker'); t.classList.remove('in'); void t.offsetWidth;
   t.innerHTML=`<img src="${AV(ev[tick][0])}" alt=""><span><b>${pname(ev[tick][0])}</b> ${ev[tick][1]}</span>`; t.classList.add('in'); }, 2600);
 
@@ -156,7 +166,7 @@ function activateCard(i){
   if(i===activeIdx) return; activeIdx=i; tick=0;
   feed.querySelectorAll('.card').forEach((card,j)=>{
     const slot = card.querySelector('.frame-slot');
-    if(j===i && !slot.firstChild){ const f=document.createElement('iframe'); f.src=PLAYABLE[j].src; f.title=PLAYABLE[j].title;
+    if(j===i && !slot.firstChild){ const f=document.createElement('iframe'); f.src=LIST[j].src; f.title=LIST[j].title; f.setAttribute('allow','autoplay'); f.addEventListener('load',()=>setTimeout(()=>markReady(f),1500));
       f.setAttribute('sandbox','allow-scripts allow-same-origin'); f.style.pointerEvents='none'; slot.appendChild(f); }
     if(j!==i && slot.firstChild) slot.innerHTML='';
   });
@@ -164,31 +174,42 @@ function activateCard(i){
 let scrollT; feed.addEventListener('scroll',()=>{ clearTimeout(scrollT); scrollT=setTimeout(()=>activateCard(currentIndex()),120); });
 
 let play = null; // {card, game, start, n}
+// a game sends {type:'ready'} after its first frame; games that don't are treated as ready 1.5 s after the page loads
+function markReady(f){ if(!f || f.dataset.ready==='1') return; f.dataset.ready='1'; const c=f.closest('.card'); const l=c&&c.querySelector('.loading'); if(l){ l.classList.add('out'); setTimeout(()=>l.remove(),400); } }
+addEventListener('message', e=>{ if(e.data && e.data.src==='game' && e.data.type==='ready') markReady([...feed.querySelectorAll('iframe')].find(f=>f.contentWindow===e.source)); });
+const SND = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z"/><path class="w1" d="M15.5 9a4 4 0 0 1 0 6"/><path class="w2" d="M18 6.5a7.5 7.5 0 0 1 0 11"/></svg>';
 function startPlaying(card){
-  const g = PLAYABLE[+card.dataset.i];
+  const g = LIST[+card.dataset.i];
   activateCard(+card.dataset.i);
   const f = card.querySelector('iframe'); f.style.pointerEvents='auto'; f.focus();
   // Join already means play: the game skips its start screen and continues from the progress the platform kept
   const go = () => f.contentWindow?.postMessage({src:'host', type:'play', save:S.progress[g.id]||null}, '*'); go(); f.addEventListener('load', go, {once:true});
   card.classList.add('playing'); feed.classList.add('locked'); $('#s-feed').classList.add('playing');
+  if(f.dataset.ready!=='1'){ const l=document.createElement('div'); l.className='loading'; l.style.cssText=coverBg(g);
+    l.innerHTML=`<div class="ld-box"><div class="spin"></div><b>Loading ${g.live.world}…</b><span>${g.tip||'Get ready to play'}</span></div>`; card.appendChild(l); }
   const done = !!S.missions[g.id];
   const bar = document.createElement('div'); bar.className='playbar';
   bar.innerHTML = `<button class="leave" aria-label="Leave game">${icon('x')}</button>
     <div class="mbar ${done?'done':''}"><div class="mrow"><span>${done?'✓ Mission done · free play':g.mission.text}</span><b class="mn">${done?'':'0/'+g.mission.goal}</b></div><div class="bar"><i class="mfill" style="width:${done?100:0}%"></i></div></div>
-    <button class="leave chat-tog ${S.chatOff?'off':''}" aria-label="Chat">${icon('chat')}</button>`;
+    <button class="leave snd-tog ${S.soundOff?'off':''}" aria-label="Sound">${SND}</button><button class="leave chat-tog ${S.chatOff?'off':''}" aria-label="Chat">${icon('chat')}</button>`;
   bar.querySelector('.leave').onclick = () => leaveGame();
   bar.querySelector('.chat-tog').onclick = () => toggleChatInput(card);
+  bar.querySelector('.snd-tog').onclick = e => { S.soundOff=!S.soundOff; save(); e.currentTarget.classList.toggle('off', S.soundOff);
+    f.contentWindow?.postMessage({src:'host', type:'sound', on:!S.soundOff}, '*'); toast(S.soundOff?'Sound off':'Sound on'); };
   const log = document.createElement('div'); log.className='chatlog'; card.appendChild(log);
   card.appendChild(bar);
-  setTimeout(()=>f.contentWindow?.postMessage({src:'host', type:'chat-visible', on:!S.chatOff}, '*'), 400);
+  const prefs = () => { f.contentWindow?.postMessage({src:'host', type:'chat-visible', on:!S.chatOff}, '*'); f.contentWindow?.postMessage({src:'host', type:'sound', on:!S.soundOff}, '*'); };
+  prefs(); setTimeout(prefs, 400); f.addEventListener('load', prefs, {once:true});
   play = {card, game:g, start:Date.now(), n:0};
+  if(g.mission.byTime){ const me=play, iv=setInterval(()=>{ if(play!==me) return clearInterval(iv); onProgress(Math.floor((Date.now()-me.start)/60000)); }, 5000); }
 }
 function stopPlaying(){
   if(!play) return;
   const {card} = play; play=null;
   card.classList.remove('playing'); feed.classList.remove('locked'); $('#s-feed').classList.remove('playing');
   card.querySelector('.playbar')?.remove(); card.querySelector('.quick')?.remove(); card.querySelector('.celebrate')?.remove();
-  card.querySelector('.chatlog')?.remove(); card.querySelector('.chatin')?.remove();
+  card.querySelector('.chatlog')?.remove(); card.querySelector('.chatin')?.remove(); card.querySelector('.loading')?.remove();
+  card.querySelector('iframe')?.contentWindow?.postMessage({src:'host', type:'sound', on:false}, '*');
   const f=card.querySelector('iframe'); if(f) f.style.pointerEvents='none';
   buildFeedKeep();
 }
@@ -262,11 +283,11 @@ addEventListener('message', e => { const d=e.data; if(!play||!d||d.src!=='game'|
   if(d.type==='progress') onProgress(d.n);
   if(d.type==='save'){ S.progress[play.game.id]=d.data; save(); } });
 // rebuild card texts (mission done, continue, community) without losing the scroll position or the running game
-function buildFeedKeep(){ feed.querySelectorAll('.card').forEach(card=>{ const g=PLAYABLE[+card.dataset.i];
+function buildFeedKeep(){ feed.querySelectorAll('.card').forEach(card=>{ const g=LIST[+card.dataset.i];
   card.querySelector('.goal-n').textContent=fmt(commNow(g)); card.querySelector('.goal .bar i').style.width=Math.min(100,commNow(g)/g.community.goal*100)+'%';
   const m=card.querySelector('.mission'); m.classList.toggle('done',!!S.missions[g.id]); m.querySelector('.m-lbl').textContent=`${S.missions[g.id]?'✓ MISSION DONE':'MISSION'} · ~${g.mission.mins} min`;
   m.querySelector('.m-rw').innerHTML=icon('gift')+(S.missions[g.id]?'Play for fun':'+'+g.pts+' pts');
-  const b=card.querySelector('.btn.join'); b.lastChild.textContent = isSaved(g)?g.cont(S.progress[g.id]):'Join '+g.live.n+' players'; }); }
+  const b=card.querySelector('.btn.join'); b.lastChild.textContent = g.cont&&isSaved(g)?g.cont(S.progress[g.id]):'Join '+g.live.n+' players'; }); }
 
 // ---------- rating sheet ----------
 let R = null;
@@ -295,7 +316,7 @@ $('#r-send').onclick = () => {
   addPoints(pts); S.tests.unshift({game:R.g.id, stars:R.stars, tags:R.tags, answer:R.answer, text, pts, at:Date.now()}); save();
   closeSheet(); toast(`+${pts} pts — thanks for the feedback!`); refreshRailRatings();
 };
-function refreshRailRatings(){ feed.querySelectorAll('.card').forEach(c=>{ const r=ratingOf(PLAYABLE[+c.dataset.i]); c.querySelector('.r-avg').textContent=r.avg; }); }
+function refreshRailRatings(){ feed.querySelectorAll('.card').forEach(c=>{ const r=ratingOf(LIST[+c.dataset.i]); c.querySelector('.r-avg').textContent=r.avg; }); }
 
 // ---------- discover ----------
 let genre='All';
@@ -334,7 +355,7 @@ function renderPlaytests(){
 }
 function playFromFeed(id){
   document.querySelectorAll('.sub').forEach(s=>s.classList.remove('active'));
-  showTab('feed'); const i=PLAYABLE.findIndex(g=>g.id===id);
+  showTab('feed'); if(MODE!=='for') setMode('for'); const i=PLAYABLE.findIndex(g=>g.id===id);
   feed.scrollTo({top:i*feed.clientHeight, behavior:'instant'}); activeIdx=-1; activateCard(i);
   setTimeout(()=>startPlaying(feed.children[i]), 50);
 }
@@ -358,7 +379,91 @@ function renderProfile(){
     return `<div class="fb"><div class="top">${g.title} · ${t.stars?'★'.repeat(t.stars):''}<span>+${t.pts}</span></div><p>${[(t.tags||[]).join(', '), t.answer?`“${g.q}” ${t.answer}`:'', t.text].filter(Boolean).join(' — ')||'No written feedback'}</p></div>`}).join('')
     : '<div class="empty">No feedback yet. Join a game in the feed and finish its mission. Your reviews will show up here.</div>';
 }
-$('#reset').onclick=()=>{ if(confirm('Clear your points and feedback in this prototype?')){ S={points:0,tests:[],saved:[],waitlist:[],progress:{},missions:{},community:{}}; save(); renderProfile(); buildFeed(); activeIdx=-1; toast('Prototype data cleared'); } };
+$('#reset').onclick=()=>{ if(confirm('Clear your points and feedback in this prototype?')){ S={points:0,tests:[],saved:[],waitlist:[],progress:{},missions:{},community:{},following:[],uploads:S.uploads,welcomed:true}; save(); renderProfile(); buildFeed(); activeIdx=-1; toast('Prototype data cleared'); } };
+
+// ---------- maker side: upload a build, see what testers said ----------
+document.querySelectorAll('#prof-seg button').forEach(b=>b.onclick=()=>setRole(b.dataset.v));
+function setRole(v){ document.querySelectorAll('#prof-seg button').forEach(x=>x.classList.toggle('on', x.dataset.v===v));
+  $('#prof-tester').classList.toggle('hidden', v!=='tester'); $('#prof-maker').classList.toggle('hidden', v!=='maker');
+  $('#prof-role').textContent = v==='maker' ? `Maker · ${MAKERS.you.name}` : 'Tester · prototype account'; if(v==='maker') renderMaker(); }
+const GENRES = ['Adventure','Cozy','Puzzle','Racing','Action','Open-world','Sci-fi','Building'];
+const GRADS = [['#8B5CFF','#3DF5C4'],['#FF5C8A','#FFC83D'],['#3d9bff','#8B5CFF'],['#1b6f8a','#3DF5C4']];
+// what a week of playtests looks like for an established game; the rest comes from real feedback in this browser
+const DEMO = {glide:{finish:64, session:'4m 12s', funnel:[100,92,78,64], tags:{Fun:31,Beautiful:27,Confusing:9,'Too hard':4,Laggy:6,'Want more':22}, yes:72,
+  leave:[['Got lost between rings',11],['Ran out of time',8],['Controls felt slippery',5]],
+  quotes:[['Mira',5,'The thermals are the best part. I wish the rings showed which one is next from further away.'],['Sam',4,'Flying with Nova was fun! Lost her after ring 6 though.'],['Juno',3,'Wind sound is nice but I crashed into the island twice without seeing it.']]}};
+function dash(g){
+  const d = DEMO[g.id], mine = S.tests.filter(t=>t.game===g.id), rated = mine.filter(t=>t.stars), r = ratingOf(g);
+  const plays = (g.seed?g.seed.plays:0) + Object.keys(S.missions).filter(k=>k===g.id).length + mine.length;
+  const tags = Object.assign({}, d?d.tags:{}); mine.forEach(t=>(t.tags||[]).forEach(x=>tags[x]=(tags[x]||0)+1));
+  const tagMax = Math.max(1, ...Object.values(tags));
+  const answers = mine.filter(t=>t.answer), yes = d ? d.yes : answers.length ? Math.round(answers.filter(t=>/yes/i.test(t.answer)).length/answers.length*100) : null;
+  const leaves = d ? d.leave.slice() : []; mine.filter(t=>t.kind==='leave').forEach(t=>leaves.push([t.reason,1]));
+  const quotes = mine.filter(t=>t.text).map(t=>['You',t.stars,t.text]).concat(d?d.quotes:[]);
+  const funnel = d ? d.funnel : mine.length ? [100, 100, S.missions[g.id]?100:50, S.missions[g.id]?100:0] : null;
+  if(!d && !mine.length) return `<div class="dash"><div class="empty">No testers yet. Open your game in the feed, play it and leave a review: it shows up here right away. Then send the invite link to friends.</div></div>`;
+  return `<div class="dash">
+    <div class="stats four"><div class="stat"><b>${fmt(plays)}</b><span>Plays</span></div><div class="stat"><b style="color:#FFC83D">${r.avg}</b><span>Rating</span></div>
+      <div class="stat"><b style="color:#3DF5C4">${d?d.finish:(S.missions[g.id]?100:0)}%</b><span>Finished</span></div><div class="stat"><b>${(g.seed?g.seed.n:0)+rated.length}</b><span>Reviews</span></div></div>
+    ${funnel?`<div class="box"><h4>Where testers stop</h4>${['Joined','Started moving','Halfway','Finished the mission'].map((l,i)=>`<div class="fn-row"><span>${l}</span><div class="fn-bar"><i style="width:${funnel[i]}%"></i></div><b>${funnel[i]}%</b></div>`).join('')}</div>`:''}
+    <div class="box"><h4>What testers tagged</h4>${Object.entries(tags).sort((a,b)=>b[1]-a[1]).map(([k,v])=>`<div class="fn-row"><span>${k}</span><div class="fn-bar ${/Confusing|hard|Laggy/.test(k)?'warn':''}"><i style="width:${v/tagMax*100}%"></i></div><b>${v}</b></div>`).join('')||'<p class="muted">No tags yet</p>'}</div>
+    ${yes!==null&&g.q?`<div class="box"><h4>Your question</h4><p class="dq">“${g.q}”</p><div class="yn-bar"><i style="width:${yes}%">Yes ${yes}%</i><span>No ${100-yes}%</span></div></div>`:''}
+    ${leaves.length?`<div class="box"><h4>Why testers left early</h4>${leaves.map(([k,v])=>`<div class="lv-row"><span>${k}</span><b>${v}</b></div>`).join('')}</div>`:''}
+    ${quotes.length?`<div class="box"><h4>Latest feedback</h4>${quotes.slice(0,5).map(([who,st,txt])=>`<div class="q-row"><img src="${AV(who)}" alt=""><div><b>${who} <em>${'★'.repeat(st||0)}</em></b><p>${txt}</p></div></div>`).join('')}</div>`:''}
+  </div>`;
+}
+function renderMaker(){
+  const el = $('#prof-maker');
+  el.innerHTML = `<div class="mk-intro"><h2>Get your game played</h2><p>Paste the link to your web build: a Unity or Godot web export, itch.io, GitHub Pages or any page that runs in a browser. Testers play it right in the feed and you see what they say.</p>
+      <button class="btn" id="mk-new">＋ Upload a build</button></div>
+    <h2 class="h2">Your games</h2>
+    ${S.uploads.length ? S.uploads.map(g=>`<div class="mk-game"><div class="mk-top"><div class="mk-cov" style="${coverBg(g)}"></div><div><b>${g.title}</b><small>${g.genres[0]} · ${g.mission.text}</small></div></div>
+        <div class="mk-acts"><button class="small-btn" data-open="${g.id}">Play in feed</button><button class="small-btn ghost" data-inv="${g.id}">Invite testers</button><button class="small-btn ghost" data-del="${g.id}">Remove</button></div>${dash(g)}</div>`).join('')
+      : '<div class="empty">No builds yet. Upload one and it shows up in the feed for testers.</div>'}
+    <h2 class="h2">Example dashboard</h2><p class="muted" style="margin:-4px 0 10px">What a maker sees after a week: Skyward Glide by ${MAKERS.lumen.name}</p>${dash(game('glide'))}`;
+  el.querySelector('#mk-new').onclick = uploadForm;
+  el.querySelectorAll('[data-open]').forEach(b=>b.onclick=()=>playFromFeed(b.dataset.open));
+  el.querySelectorAll('[data-inv]').forEach(b=>b.onclick=()=>invite(game(b.dataset.inv)));
+  el.querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>{ if(!confirm('Remove this build from the feed?')) return; const id=b.dataset.del;
+    S.uploads=S.uploads.filter(u=>u.id!==id); save(); const k=GAMES.findIndex(x=>x.id===id); if(k>=0) GAMES.splice(k,1); PLAYABLE=GAMES.filter(x=>x.src); LIST=listFor(MODE); buildFeed(); activeIdx=-1; renderMaker(); toast('Build removed'); });
+}
+function uploadForm(){
+  const el = $('#prof-maker');
+  el.innerHTML = `<button class="back-row" id="up-back">${icon('back')} Back</button>
+    <h2 class="h2">Upload a build</h2>
+    <form id="up" class="up" novalidate>
+      <label>Studio or maker name<input name="studio" maxlength="40" value="${S.studio||''}" placeholder="e.g. Pixel Pine Games"></label>
+      <label>Game title<input name="title" maxlength="40" required placeholder="e.g. Candy Marble Isles"></label>
+      <label>Link to the web build<input name="src" type="url" required placeholder="https://…/index.html"><small>Unity: File › Build Settings › WebGL, upload the folder (itch.io, GitHub Pages) and paste its link. The page must allow being shown inside another site.</small></label>
+      <label>Genre</label><div class="chips wrap" id="up-genre">${GENRES.map((x,i)=>`<button type="button" class="chip ${i?'':'on'}">${x}</button>`).join('')}</div>
+      <label>Mission for testers<input name="mission" maxlength="50" placeholder="e.g. Reach the second island"><small>The mission bar fills as they play. Games that send progress (see below) fill it by what testers do.</small></label>
+      <label>Minutes to play<input name="mins" type="number" min="1" max="20" value="3"></label>
+      <label>One question for testers<input name="q" maxlength="90" placeholder="e.g. Was it clear where to go next?"></label>
+      <label>Discord invite link (optional)<input name="discord" type="url" placeholder="https://discord.gg/…"></label>
+      <details class="how"><summary>Connect your game (optional, 3 lines)</summary><pre>// when the player does something that counts for the mission
+parent.postMessage({src:'game', type:'progress', n: 3}, '*');
+// when the first frame is on screen (hides the loading screen)
+parent.postMessage({src:'game', type:'ready'}, '*');</pre></details>
+      <button class="btn" type="submit">Publish to the feed</button>
+    </form>`;
+  el.querySelector('#up-back').onclick = renderMaker;
+  let genre = GENRES[0];
+  el.querySelectorAll('#up-genre button').forEach(b=>b.onclick=()=>{ genre=b.textContent; el.querySelectorAll('#up-genre button').forEach(x=>x.classList.toggle('on', x===b)); });
+  el.querySelector('#up').onsubmit = e => { e.preventDefault(); const f = new FormData(e.target), v = k => (f.get(k)||'').toString().trim();
+    const title=v('title'), src=v('src'), discord=v('discord'), mins=Math.max(1, Math.min(20, +v('mins')||3));
+    if(!title) return toast('Give your game a title');
+    if(!/^https:\/\/\S+\.\S+/.test(src) && !/^http:\/\/(localhost|127\.0\.0\.1)/.test(src)) return toast('The build link must start with https://');
+    if(discord && !/^https:\/\/(discord\.gg|discord\.com\/invite)\//.test(discord)) return toast('Discord link should look like https://discord.gg/…');
+    if(v('studio')){ S.studio=v('studio'); MAKERS.you.name=S.studio; }
+    const id = 'u'+Date.now().toString(36), ms = v('mission');
+    const g = {id, title, maker:'you', genres:[genre], src, cover:'', badge:'PLAYTEST · NEW BUILD', grad:GRADS[S.uploads.length%GRADS.length], added:Date.now(),
+      tip:'Made by '+MAKERS.you.name, reward:'+30 pts · Early tester badge', pts:30, time:`${mins} min`,
+      mission:{text: ms || `Play for ${mins} minute${mins>1?'s':''}`, goal: mins, mins, byTime:true}, community:{unit:'minutes played', goal:500, base:0},
+      q: v('q') || 'What should the maker fix first?', rewards:[['Early tester badge','Rate this build']], discord,
+      live:{n:1, world:title, events:[['You','shared a new build'],['Nova','is trying it out']]}};
+    S.uploads.push(g); GAMES.push(g); save(); PLAYABLE=GAMES.filter(x=>x.src); LIST=listFor(MODE); buildFeed(); activeIdx=-1;
+    renderMaker(); toast(`${title} is in the feed — open the New tab or tap Play in feed`, 3200); };
+}
 
 // ---------- game page ----------
 function openGame(id){
@@ -401,7 +506,7 @@ function openDiscord(g){ const d=DISCORD[g.id]||{members:300, online:24}, m=MAKE
   box.querySelector('.dc-t').textContent=`${g.title} on Discord`;
   box.querySelector('.dc-n').innerHTML=`<span class="dot"></span>${d.online} online · ${fmt(d.members)} members`;
   box.querySelector('.dc-who').textContent=`Chat with ${m.name} and other players, share screenshots, and see what's coming in the next build.`;
-  box.querySelector('.dc-join').onclick=()=>{ closeDiscord(); toast('In the real app this opens the Discord invite', 2600); };
+  box.querySelector('.dc-join').onclick=()=>{ closeDiscord(); if(g.discord) window.open(g.discord, '_blank', 'noopener'); else toast('In the real app this opens the Discord invite', 2600); };
   box.querySelector('.dc-inv').onclick=()=>invite(g);
   box.classList.remove('hidden'); $('#sheet-bg').classList.remove('hidden'); }
 function closeDiscord(){ $('#dc').classList.add('hidden'); $('#sheet-bg').classList.add('hidden'); }
@@ -417,10 +522,11 @@ function openMaker(key){
     <div class="maker-head" style="margin-top:-52px"><img class="avatar big" src="${m.img}" alt="">
       <h1 class="h1" style="margin-bottom:8px">${m.name}</h1><span class="tag">${m.type}</span><p class="muted" style="margin:0 0 6px">${m.bio}</p></div>
     <div class="stats"><div class="stat"><b>${list.length}</b><span>Games</span></div><div class="stat"><b>${m.os?'–':fmt(plays)}</b><span>Plays</span></div><div class="stat"><b>${fmt(list.reduce((a,g)=>a+(g.live?g.live.n:0),0))}</b><span>Live now</span></div></div>
-    ${m.os?'':'<button class="btn" data-follow style="margin-top:14px">Follow</button>'}
+    ${m.os||key==='you'?'':`<button class="btn ${S.following.includes(key)?'ghost-on':''}" data-follow style="margin-top:14px">${S.following.includes(key)?'Following ✓':'Follow'}</button>`}
     <h2 class="h2">Games</h2><div class="grid">${list.map(tile).join('')}</div>`;
   s.querySelector('[data-back]').onclick=()=>closeSub('maker');
-  s.querySelector('[data-follow]')?.addEventListener('click',e=>{ e.target.textContent = e.target.textContent==='Follow'?'Following ✓':'Follow'; });
+  s.querySelector('[data-follow]')?.addEventListener('click',e=>{ const on=!S.following.includes(key); S.following = on ? [...S.following, key] : S.following.filter(x=>x!==key); save();
+    e.target.textContent = on?'Following ✓':'Follow'; e.target.classList.toggle('ghost-on', on); if(on) toast(`Their new builds will show in Following`); if(MODE==='following'){ LIST=listFor(MODE); buildFeed(); } });
   bindTiles(s); openSub('maker');
 }
 
@@ -428,8 +534,14 @@ function openMaker(key){
 function fitPhone(){ const k=Math.min(1,(innerHeight-40)/844,(innerWidth-40)/390); document.documentElement.style.setProperty('--fit', k); }
 addEventListener('resize', fitPhone); fitPhone();
 
+// ---------- first visit: a short welcome that explains the app ----------
+function showWelcome(invitedTo){ if(S.welcomed) return; const w=$('#welcome');
+  if(invitedTo) w.querySelector('.w-sub').textContent=`A friend invited you to ${invitedTo.title}. Here's how it works:`;
+  w.classList.remove('hidden'); w.querySelector('.btn').onclick=()=>{ S.welcomed=true; save(); w.classList.add('out'); setTimeout(()=>w.classList.add('hidden'),350); }; }
+
 // ---------- start ----------
 fillIcons(document);
 buildFeed();
 addEventListener('load',()=>{ const [h, via]=location.hash.slice(1).split('/'), i=Math.max(0,PLAYABLE.findIndex(g=>g.id===h));
-  if(via==='invite' && PLAYABLE[i]) setTimeout(()=>toast(`A friend invited you to ${PLAYABLE[i].title} — tap Join to play together`, 4200), 600); feed.style.scrollSnapType='none'; feed.scrollTop=i*feed.clientHeight; feed.style.scrollSnapType=''; activateCard(i); });
+  if(via==='invite' && PLAYABLE[i] && S.welcomed) setTimeout(()=>toast(`A friend invited you to ${PLAYABLE[i].title} — tap Join to play together`, 4200), 600);
+  showWelcome(via==='invite' ? PLAYABLE[i] : null); feed.style.scrollSnapType='none'; feed.scrollTop=i*feed.clientHeight; feed.style.scrollSnapType=''; activateCard(i); });

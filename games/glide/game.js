@@ -1,6 +1,9 @@
 // Skyward Glide: paraglide between bright low-poly islands. Everything is built in code (no model files).
 import * as THREE from 'three';
 import {social} from '../_kit/social.js';
+import {sound} from '../_kit/sound.js';
+const sfx = sound({root:67, scale:[0,2,4,7,9], tempo:1, air:'wind', pad:[0,4,7,14]});
+let ready = false;
 import {setup, followSun, rng, fbm, mat, PAL, Instancer, plantTree, plantFlower, house, windmill, person, nameTag, glowTexture, controls, post, clamp, angleDiff} from '../_kit/kit.js';
 
 const R = rng(11);
@@ -201,8 +204,9 @@ function frame(now){
   S.bank += ((inp.x*.65) - S.bank) * Math.min(1, dt*4);
   const dive = clamp(inp.y, -.4, 1);
   S.speed += ((16 + dive*12) - S.speed) * Math.min(1, dt*1.5);
-  let lift = 0; S.inThermal = false;
+  let lift = 0; const wasIn = S.inThermal; S.inThermal = false;
   for(const th of thermals){ if(Math.hypot(pos.x-th.x, pos.z-th.z) < th.r && pos.y < th.top+4){ lift = 7.5; S.inThermal = true; } }
+  if(play && S.inThermal && !wasIn) sfx.whoosh();
   const targetVy = -1.05 - dive*7 + lift + (play?0:1.05);
   S.vy += (targetVy - S.vy) * Math.min(1, dt*2);
   fwd.set(Math.sin(S.yaw), 0, Math.cos(S.yaw));
@@ -218,11 +222,11 @@ function frame(now){
       if(Math.abs(local.z) < 2 && Math.hypot(local.x, local.y+3.5) < 6.6){
         const mate = soc.mate(), together = mate && soc.dist(mate) < 45, pts = 100*S.combo + (together?50:0); S.score += pts; msg(`+${pts}${together?`<br><small>flying with ${mate.name} +50</small>`:S.combo>1?`<br><small>combo ×${S.combo}</small>`:''}`, 900);
         S.combo = i===S.target ? Math.min(5, S.combo+1) : 1; for(let k=S.target;k<=i;k++) rings[k].visible=false;
-        session += i+1-S.target; S.target = i+1; hud(); post({type:'score', score:S.score}); post({type:'progress', n:session}); post({type:'save', data:{target:S.target, score:S.score}});
-        if(S.target >= RINGS){ S.score += 1000; hud(); end(true); } break; } }
+        sfx.chime(); session += i+1-S.target; S.target = i+1; hud(); post({type:'score', score:S.score}); post({type:'progress', n:session}); post({type:'save', data:{target:S.target, score:S.score}});
+        if(S.target >= RINGS){ S.score += 1000; hud(); sfx.win(); end(true); } break; } }
     // ground and sea
     const hit = groundAt(pos.x, pos.z), gy = Math.max(hit ? hit.point.y : -10, .2);
-    if(pos.y < gy + .8){ S.lives--; hud(); msg(hit && hit.point.y > .3 ? 'Bonk! 🌴' : 'Splash! 🌊', 1200);
+    if(pos.y < gy + .8){ sfx.thud(); S.lives--; hud(); msg(hit && hit.point.y > .3 ? 'Bonk! 🌴' : 'Splash! 🌊', 1200);
       if(S.lives <= 0) end(false); else respawn(); }
   }
   // ring look
@@ -261,6 +265,7 @@ function frame(now){
   look.copy(pos).addScaledVector(fwd, 12).y += 4; camera.lookAt(look);
   followSun(sun, pos, SUN_OFF);
   renderer.render(scene, camera);
+  if(!ready){ ready = true; post({type:'ready'}); }
   requestAnimationFrame(frame);
 }
 camera.position.set(0, 60, -30);

@@ -1,5 +1,8 @@
 import * as T from 'three';
 import {social} from '../_kit/social.js';
+import {sound} from '../_kit/sound.js';
+const sfx=sound({root:65,scale:[0,2,4,7,9],tempo:.75,air:'waves',pad:[0,4,7,9]});
+let ready=false;
 const $ = id => document.getElementById(id);
 const TAU = Math.PI * 2, clamp = T.MathUtils.clamp;
 const polar = (r,a) => [r*Math.sin(a),r*Math.cos(a)];
@@ -255,7 +258,7 @@ function start(save){
 setInterval(()=>{if(state==='running')saveNow();},5000);
 $('start').onclick=()=>start();window.addEventListener('lanternplay',()=>start(window.hostSave));
 function win(){
- state='festival';release();festival=0;lastBurst=-1;
+ state='festival';release();festival=0;lastBurst=-1;sfx.win();
  report('gameover',{score});report('save',{data:{lit:[],score:0}});$('hud').hidden=true;
 }
 function light(l,i,quiet){
@@ -264,7 +267,7 @@ function light(l,i,quiet){
  if(quiet)l.age=1;
 }
 function collect(l,i){
- light(l,i);score+=100;
+ light(l,i);score+=100;sfx.chime();
  const mate=soc.mate();if(mate&&soc.dist(mate)<10){score+=50;if(Math.random()<.5)soc.say(mate,pickL(['Team light! +50 ✨','We did it! 🎉','So pretty together 🏮']));}
  burst(l.x,l.y,l.z,34,3.1,'#ffd15d',1.25);
  $('points').textContent=score;$('count').textContent=count+'/25';report('score',{score});
@@ -385,6 +388,7 @@ function loop(t){
  evening(dt);animateTown(dt);updateParticles(dt);labels();soc.update(dt,state==='running');
  const focus=state==='intro'?look.set(0,6,0):pos;sun.target.position.copy(focus);sun.position.copy(focus).add(offset.set(-24,40,-16));
  sky.position.copy(camera.position);renderer.render(scene,camera);
+ if(!ready){ready=true;report('ready');}
 }
 document.addEventListener('visibilitychange',()=>{last=performance.now();release();});
 $('info').textContent=matchMedia('(pointer:coarse)').matches?'Steer with your left thumb and swipe to look around. Ride close to light all 25 lanterns.':'Drive with WASD or the arrow keys and ride close to light all 25 lanterns.';
