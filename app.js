@@ -179,6 +179,7 @@ function markReady(f){ if(!f || f.dataset.ready==='1') return; f.dataset.ready='
 addEventListener('message', e=>{ if(e.data && e.data.src==='game' && e.data.type==='ready') markReady([...feed.querySelectorAll('iframe')].find(f=>f.contentWindow===e.source)); });
 const SND = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z"/><path class="w1" d="M15.5 9a4 4 0 0 1 0 6"/><path class="w2" d="M18 6.5a7.5 7.5 0 0 1 0 11"/></svg>';
 function startPlaying(card){
+  if(card.classList.contains('playing') || (play && play.card===card)) return; // a double tap on Join must not start the game twice
   const g = LIST[+card.dataset.i];
   activateCard(+card.dataset.i);
   const f = card.querySelector('iframe'); f.style.pointerEvents='auto'; f.focus();
@@ -237,7 +238,8 @@ function completeMission(){
 }
 // light feedback card: the game keeps running above it
 function openQuick(g, secs){
-  const card=play.card; const q=document.createElement('div'); q.className='quick'; let stars=0, ans=null;
+  const card=play.card; card.querySelector('.chatin')?.remove(); // the rating card takes the chat box's place
+  const q=document.createElement('div'); q.className='quick'; let stars=0, ans=null;
   q.innerHTML = `<div class="q-top"><b>How was this mission?</b><span>${Math.max(1,Math.round(secs/60))} min</span></div>
     <div class="q-stars">${[1,2,3,4,5].map(n=>`<button data-n="${n}">${icon('star','none')}</button>`).join('')}</div>
     <div class="q-q">${g.q}</div><div class="yn q-yn"><button data-v="Yes">Yes</button><button data-v="No">No</button></div>
@@ -271,6 +273,7 @@ function setChat(on){ S.chatOff=!on; save(); if(!play) return; const card=play.c
 function toggleChatInput(card){
   let box=card.querySelector('.chatin'); if(box){ box.remove(); card.querySelector('iframe')?.focus(); return; }
   box=document.createElement('form'); box.className='chatin';
+  const qk=card.querySelector('.quick'); if(qk) box.style.bottom=(card.clientHeight-qk.offsetTop+8)+'px'; // sit above the rating card
   box.innerHTML=`<input maxlength="80" placeholder="Say something…" enterkeyhint="send" autocomplete="off"><button type="submit" class="send" aria-label="Send">${icon('send')}</button><button type="button" class="hide-chat">${S.chatOff?'Show chat':'Hide chat'}</button>`;
   box.onsubmit=e=>{ e.preventDefault(); const t=box.querySelector('input').value.trim(); if(!t) return;
     if(S.chatOff) setChat(true); // sending a message means you want to see the chat again

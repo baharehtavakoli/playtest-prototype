@@ -391,7 +391,13 @@ img.av{width:40px;height:40px;border-radius:50%;background:#fff;flex:none}
 body:has(#splash) #welcome{visibility:hidden}
 #splash .sp-shots{inset:-30% -40%}
 /* phone apps don't show scrollbars: hide them everywhere inside the phone */
-.phone *{scrollbar-width:none}
-.phone *::-webkit-scrollbar{display:none}
+#phone *{scrollbar-width:none}
+#phone *::-webkit-scrollbar{display:none}
 .sp-build{display:block;margin-top:6px;font-size:11px;opacity:.7}
 .build-tag{text-align:center;color:var(--muted);font-size:12px;margin:14px 0 24px}
+
+/* splash v2: the blurred collage is one pre-rendered image (no live blur, so no edge artifacts) */
+#splash{background:#0E1433 url('img/splash-bg.jpg') center/cover no-repeat}
+#splash:after{content:none}
+.sp-foot{left:0;right:0;text-align:center}
+.sp-build{text-align:center}
