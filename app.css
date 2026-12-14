@@ -386,3 +386,7 @@ img.av{width:40px;height:40px;border-radius:50%;background:#fff;flex:none}
 .sp-foot{position:absolute;bottom:42px;z-index:1;font-size:13px;color:rgba(217,220,239,.6);animation:spin-in 1.1s .2s both}
 @keyframes spin-in{from{opacity:0;transform:translateY(14px) scale(.96)}to{opacity:1;transform:none}}
 @keyframes spdrift{from{transform:rotate(-8deg) translateY(0)}to{transform:rotate(-8deg) translateY(-3%)}}
+/* splash edge fix: the blurred collage reaches well past the frame, and the splash clips itself to the frame's rounded corners */
+#splash{inset:-3px}
+body:has(#splash) #welcome{visibility:hidden}
+#splash .sp-shots{inset:-30% -40%}
