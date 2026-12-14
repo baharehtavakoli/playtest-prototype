@@ -3,6 +3,12 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<script>
+// GitHub Pages lets browsers keep this page for 10 minutes. If a newer build is out, load it right away.
+(function(){ var V='20261214e'; fetch('version.json?'+Date.now(),{cache:'no-store'}).then(function(r){return r.json()}).then(function(d){
+  if(d.v && d.v!==V && !/[?&]fresh=/.test(location.search)){ var u=new URL(location.href); u.searchParams.set('fresh', d.v); location.replace(u.href); }
+}).catch(function(){}); })();
+</script>
 <title>Storic — discover new worlds, together</title>
 <meta name="description" content="Play new games before anyone else. Swipe, join in one tap, finish a short mission and tell the maker what you think.">
 <meta property="og:type" content="website">
@@ -16,7 +22,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Unbounded:wght@700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="app.css?v=20261214d">
+<link rel="stylesheet" href="app.css?v=20261214e">
 </head>
 <body>
 <div id="phone">
@@ -124,7 +130,7 @@
 
   <div id="toast" class="hidden"></div>
 </div>
-<script src="icons.js?v=20261214d"></script>
-<script src="app.js?v=20261214d"></script>
+<script src="icons.js?v=20261214e"></script>
+<script src="app.js?v=20261214e"></script>
 </body>
 </html>
