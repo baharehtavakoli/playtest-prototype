@@ -3,10 +3,10 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Playtest — prototype</title>
+<title>Storic — find your world</title>
 <meta name="description" content="Play new games before anyone else. Swipe, join in one tap, finish a short mission and tell the maker what you think.">
 <meta property="og:type" content="website">
-<meta property="og:title" content="Playtest — play new games before anyone else">
+<meta property="og:title" content="Storic — find your world. Jump in.">
 <meta property="og:description" content="Swipe, join in one tap, finish a short mission and tell the maker what you think.">
 <meta property="og:image" content="https://baharehtavakoli.github.io/playtest-prototype/games/glide/cover.jpg">
 <meta property="og:url" content="https://baharehtavakoli.github.io/playtest-prototype/">
@@ -16,7 +16,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Unbounded:wght@700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="app.css?v=20261214">
+<link rel="stylesheet" href="app.css?v=20261214c">
 </head>
 <body>
 <div id="phone">
@@ -101,6 +101,13 @@
     <button class="dc-inv">Invite friends to play</button>
   </div>
 
+  <!-- splash: shown for a moment every time the app opens -->
+  <div id="splash" aria-label="Storic">
+    <div class="sp-shots"><img src="games/glide/cover.jpg" alt=""><img src="games/lantern/cover.jpg" alt=""><img src="games/forest/cover.jpg" alt=""><img src="games/forest/cover.jpg" alt=""><img src="games/glide/cover.jpg" alt=""><img src="games/lantern/cover.jpg" alt=""><img src="games/lantern/cover.jpg" alt=""><img src="games/forest/cover.jpg" alt=""><img src="games/glide/cover.jpg" alt=""></div>
+    <div class="sp-mid"><div class="sp-mark"><i data-i="play"></i></div><h1 class="sp-name">Storic</h1><p class="sp-slogan">Find your world. Jump in.</p></div>
+    <div class="sp-foot">Play new games before anyone else</div>
+  </div>
+
   <!-- first visit -->
   <div id="welcome" class="hidden">
     <div class="w-glow"></div>
@@ -117,7 +124,7 @@
 
   <div id="toast" class="hidden"></div>
 </div>
-<script src="icons.js?v=20261214"></script>
-<script src="app.js?v=20261214"></script>
+<script src="icons.js?v=20261214c"></script>
+<script src="app.js?v=20261214c"></script>
 </body>
 </html>
