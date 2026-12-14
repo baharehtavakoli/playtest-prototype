@@ -1,0 +1,16 @@
+{
+  "command": "dev",
+  "root": "D:/Game Social media/prototype",
+  "configFile": null,
+  "mode": "development",
+  "pid": 22868,
+  "startTime": "win32:639328355955075467",
+  "urls": {
+    "local": [
+      "http://localhost:5173/"
+    ],
+    "network": [
+      "http://192.168.70.182:5173/"
+    ]
+  }
+}

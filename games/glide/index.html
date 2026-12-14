@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Skyward Glide</title>
+<style>
+  html,body{margin:0;height:100%;overflow:hidden;background:#cfefff;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
+  canvas{display:block}
+  .hud{position:fixed;top:14px;left:12px;right:12px;display:flex;gap:8px;justify-content:space-between;align-items:center;pointer-events:none;z-index:3}
+  .pill{background:rgba(11,13,23,.55);color:#fff;border-radius:999px;padding:7px 12px;font-weight:700;font-size:14px;backdrop-filter:blur(6px);white-space:nowrap}
+  #score{font-size:16px}
+  #msg{position:fixed;left:50%;top:34%;transform:translate(-50%,-50%) scale(.9);color:#fff;font-weight:800;font-size:30px;text-shadow:0 3px 12px rgba(0,0,0,.35);opacity:0;transition:.25s;pointer-events:none;z-index:3;text-align:center}
+  #msg.on{opacity:1;transform:translate(-50%,-50%) scale(1)}
+  .overlay{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;padding-bottom:16%;gap:10px;z-index:4;background:linear-gradient(transparent 40%,rgba(11,13,23,.55));color:#fff;text-align:center}
+  .overlay h1{margin:0;font-size:30px;letter-spacing:.01em;text-shadow:0 2px 10px rgba(0,0,0,.3)}
+  .overlay p{margin:0 24px;font-size:15px;opacity:.92;line-height:1.4}
+  .overlay button{margin-top:8px;border:0;border-radius:999px;padding:14px 30px;font-weight:800;font-size:16px;background:#FFC83D;color:#1b1530;box-shadow:0 6px 18px rgba(0,0,0,.25)}
+  .hidden{display:none!important}
+</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js"}}</script>
+</head>
+<body>
+<div class="hud"><div class="pill" id="score">0</div><div class="pill" id="ring">Ring 1/24</div><div class="pill" id="lives">♥ ♥ ♥</div></div>
+<div id="msg"></div>
+<div class="overlay" id="start"><h1>Skyward Glide</h1><p>Drag anywhere to steer. Pull down to dive and go faster.<br>Fly through the gold rings. Ride the sparkling air to climb.</p><button id="go">Tap to fly</button></div>
+<div class="overlay hidden" id="over"><h1 id="over-t">Nice flight!</h1><p id="over-p"></p><button id="again">Fly again</button></div>
+<script type="module" src="game.js"></script>
+</body>
+</html>

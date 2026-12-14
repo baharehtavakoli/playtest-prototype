@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Mossbound</title>
+<style>
+  html,body{margin:0;height:100%;overflow:hidden;background:#cfe8c0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
+  canvas{display:block}
+  .hud{position:fixed;top:14px;left:12px;right:12px;display:flex;gap:8px;justify-content:space-between;align-items:center;pointer-events:none;z-index:3}
+  .pill{background:rgba(11,13,23,.55);color:#fff;border-radius:999px;padding:7px 12px;font-weight:700;font-size:14px;backdrop-filter:blur(6px);white-space:nowrap;display:flex;align-items:center;gap:6px}
+  .cap{width:12px;height:12px;border-radius:50%;background:#7cf2ff;box-shadow:0 0 8px #38d9ff}
+  #guide{position:fixed;top:56px;left:50%;transform:translateX(-50%);pointer-events:none;z-index:3}
+  #guide .arr{display:inline-block;transition:transform .15s}
+  #msg{position:fixed;left:50%;top:32%;transform:translate(-50%,-50%) scale(.9);color:#fff;font-weight:800;font-size:28px;text-shadow:0 3px 12px rgba(0,0,0,.35);opacity:0;transition:.25s;pointer-events:none;z-index:3;text-align:center}
+  #msg.on{opacity:1;transform:translate(-50%,-50%) scale(1)}
+  .overlay{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;padding-bottom:16%;gap:10px;z-index:4;background:linear-gradient(transparent 40%,rgba(11,13,23,.55));color:#fff;text-align:center}
+  .overlay h1{margin:0;font-size:30px;text-shadow:0 2px 10px rgba(0,0,0,.3)}
+  .overlay p{margin:0 24px;font-size:15px;opacity:.92;line-height:1.4}
+  .overlay button{margin-top:8px;border:0;border-radius:999px;padding:14px 30px;font-weight:800;font-size:16px;background:#3DF5C4;color:#0b2a22;box-shadow:0 6px 18px rgba(0,0,0,.25)}
+  .hidden{display:none!important}
+</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js"}}</script>
+</head>
+<body>
+<div class="hud"><div class="pill" id="score">0</div><div class="pill"><span class="cap"></span><span id="count">0/30</span></div><div class="pill" id="time">0:00</div></div>
+<div id="guide" class="pill"><span class="arr" id="arr">▲</span><span id="dist">–</span></div>
+<div id="msg"></div>
+<div class="overlay" id="start"><h1>Mossbound</h1><p>A quiet forest at golden hour. Find the 30 glowing mushrooms.<br>Left thumb walks. Drag on the right to look around.</p><button id="go">Start walking</button></div>
+<div class="overlay hidden" id="over"><h1>You found them all!</h1><p id="over-p"></p><button id="again">Walk again</button></div>
+<script type="module" src="game.js"></script>
+</body>
+</html>

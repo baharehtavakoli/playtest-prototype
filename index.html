@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Playtest — prototype</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Unbounded:wght@700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<div id="phone">
+  <main id="screens">
+    <!-- FEED -->
+    <section class="screen active" id="s-feed">
+      <div class="feed-top"><span>Following</span><span class="on">For you</span><span>New</span></div>
+      <div id="feed"></div>
+    </section>
+    <!-- DISCOVER -->
+    <section class="screen scroll" id="s-discover">
+      <h1 class="h1">Discover</h1>
+      <div class="search"><i data-i="search"></i><input id="q" placeholder="Search games, makers, genres"></div>
+      <div class="chips" id="genre-chips"></div>
+            <div class="grid" id="discover-grid"></div>
+    </section>
+    <!-- PLAYTESTS -->
+    <section class="screen scroll" id="s-playtests">
+      <h1 class="h1">Playtests</h1>
+      <div class="week"><div class="lbl">YOUR PROGRESS</div><div class="row"><div><b id="w-tests">0</b><span>missions done</span></div><div><b id="w-points">0</b><span>points</span></div></div></div>
+      <div id="playtest-list"></div>
+    </section>
+    <!-- RANKS -->
+    <section class="screen scroll" id="s-ranks">
+      <h1 class="h1">Top testers</h1>
+      <p class="muted">This week · points from helpful feedback</p>
+      <div id="ranks"></div>
+    </section>
+    <!-- PROFILE -->
+    <section class="screen scroll" id="s-profile">
+      <div class="prof-head"><img class="avatar big" src="img/avatars/You.svg" alt="Your avatar"><h1 class="h1 c">You</h1><p class="muted c">Tester · prototype account</p></div>
+      <div id="prof-level"></div>
+      <div class="stats" id="prof-stats"></div>
+      <h2 class="h2">Your feedback</h2>
+      <div id="prof-feedback"></div>
+      <button class="btn ghost" id="reset">Reset prototype data</button>
+    </section>
+    <!-- GAME PAGE -->
+    <section class="screen scroll sub" id="s-game"></section>
+    <!-- MAKER PAGE -->
+    <section class="screen scroll sub" id="s-maker"></section>
+  </main>
+
+  <nav id="tabs">
+    <button data-tab="feed" class="on"><i data-i="home"></i>Feed</button>
+    <button data-tab="discover"><i data-i="compass"></i>Discover</button>
+    <button data-tab="playtests"><i data-i="flask"></i>Playtests</button>
+    <button data-tab="ranks"><i data-i="trophy"></i>Ranks</button>
+    <button data-tab="profile"><i data-i="user"></i>Profile</button>
+  </nav>
+
+  <!-- rating sheet -->
+  <div id="sheet-bg" class="hidden"></div>
+  <div id="sheet" class="hidden">
+    <div class="grab"></div>
+    <div class="sheet-top"><span class="accent" id="r-played">You played</span><button class="icon-btn" id="r-close"><i data-i="x"></i></button></div>
+    <h2 class="h1 small" id="r-title">How was it?</h2>
+    <div class="stars" id="r-stars"></div>
+    <div class="lbl">WHAT STOOD OUT?</div>
+    <div class="chips wrap" id="r-tags"></div>
+    <div class="lbl" id="r-q-lbl">QUESTION FROM THE MAKER</div>
+    <div class="qbox" id="r-qbox"><div id="r-q"></div><div class="yn"><button data-v="Yes">Yes</button><button data-v="No">No</button></div></div>
+    <div class="lbl">YOUR FEEDBACK</div>
+    <textarea id="r-text" placeholder="What felt good? Where did you get stuck?"></textarea>
+    <div class="hint"><i data-i="gift"></i>Helpful feedback earns more points</div>
+    <button class="btn" id="r-send">Send feedback</button>
+  </div>
+
+  <!-- one-tap question when someone leaves before finishing the mission -->
+  <div id="leave" class="hidden"><div class="grab"></div><div class="l-t">Leaving?</div><p class="muted">One tap tells the maker why. It helps them fix the game.</p><div class="chips wrap l-chips"></div><button id="l-skip">Skip</button></div>
+
+  <div id="toast" class="hidden"></div>
+</div>
+<script src="icons.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
