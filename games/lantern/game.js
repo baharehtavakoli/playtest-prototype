@@ -1,4 +1,5 @@
 import * as T from 'three';
+import {social} from '../_kit/social.js';
 const $ = id => document.getElementById(id);
 const TAU = Math.PI * 2, clamp = T.MathUtils.clamp;
 const polar = (r,a) => [r*Math.sin(a),r*Math.cos(a)];
@@ -163,10 +164,11 @@ function costume(o,col,scooter){
  piece(o,'ball','#fff2ba',0,1.35,.75,.31,.31,.21);
 }
 const player=actor();costume(player,'#e96649',true);moving.push(player);
-const riders=['Nova','Mira','Juno','Rafi','Pip'].map((name,i)=>{
- const o=actor();costume(o,roofs[i],true);moving.push(o);
+const riderCols=['#3DF5C4','#FFA94D','#B197FC','#4DABF7','#FF6FAE','#FFD43B','#63E6BE'];
+const riders=['Nova','Mira','Juno','Rafi','Pip','Ava','Sam'].map((name,i)=>{
+ const o=actor();costume(o,[...roofs,'#2f9e8f','#e8a33d'][i],true);moving.push(o);
  const tag=document.createElement('span');tag.className='tag';tag.textContent=name;$('names').append(tag);
- return {o,tag,r:[14,30,46,30,46][i],a:i*1.72,v:(i%2?-1:1)*(2.6+i*.31)};
+ return {o,tag,name,col:riderCols[i],r:[14,30,46,30,46,14,30][i],a:i*.9,v:(i%2?-1:1)*(2.6+i*.31),mode:'ring',r2:0,x:0,z:0,cool:2+i,wait:0,hop:0};
 });
 for(const l of lamps){const o=actor();costume(o,pick(roofs),false);villagers.push(o);moving.push(o);o.root.scale.setScalar(0);}
 // Batch animated model components while keeping their scene-graph transforms.
@@ -217,6 +219,19 @@ function updateParticles(dt){
  pg.setDrawRange(0,particles.length);pg.attributes.position.needsUpdate=pg.attributes.color.needsUpdate=true;
 }
 const keys=new Set(), joy=$('joy'), nub=$('nub');
+const pickL=a=>a[Math.floor(Math.random()*a.length)];
+const soc=social(camera,{range:16,headY:2.9,nobody:'No one is close — ride up to someone',
+ ambient:p=>pickL(['The harbour looks amazing tonight 🌅','Who lit the square? So pretty ✨','Race you to the windmill! 🛵','I love this little town 🏡','Anyone seen the boats?']),
+ waveReplies:['👋 Hi!','Beep beep! 🛵','Hey lamplighter!','Hello neighbour 👋'],
+ teamYes:['Sure! I\'ll ride behind you 🛵','Let\'s light the town together!','Lead the way!'],teamLabel:'Riding with',
+ teamEnd:['That was fun! See you around town 👋','Great ride, thanks!'],
+ onGreet:p=>{const r=riders.find(x=>x.sp===p);if(r){r.hop=.5;if(r.mode!=='follow'){r.wait=Math.max(r.wait,2);}}},
+ onTeam:p=>{const r=riders.find(x=>x.sp===p);if(r){r.mode='follow';}},
+ onTeamEnd:p=>{const r=riders.find(x=>x.sp===p);if(r){r.r=Math.hypot(r.x,r.z);r.a=Math.atan2(r.x,r.z);r.r2=[14,30,46].reduce((b,v)=>Math.abs(v-r.r)<Math.abs(b-r.r)?v:b);r.mode='radial';}},
+ answers:[[/race|مسابقه/i,['You\'re on! 🏁','Ha, try to keep up!']],[/lantern|light|lamp|چراغ|فانوس/i,['Follow the arrow at the top ⬆️','There are some on the outer street 👉']],[/thank|merci|مرسی|ممنون/i,['Anytime 💜','😊']],[/nice|cute|scooter|قشنگ|عالی/i,['Thanks! Yours is cuter 😄','🛵💨']]],
+ replies:['😄','Beep beep! 🛵','Haha yes!','👍']});
+riders.forEach(r=>r.sp=soc.add(r.name,r.col,r.o.root,2.9));
+soc.setMe(player.root,2.7); window.__soc=soc;
 let driveId=null,lookId=null,startX,startY,lastX,lastY,stickX=0,stickY=0,orbit=0,pitch=.3;
 let state='intro',score=0,count=0,elapsed=0,heading=Math.PI-.15,speed=0,lean=0,now=0,festival=0,lastBurst=0,dustTime=0;
 const pos=new T.Vector3(0,height(46),46),look=new T.Vector3(),eye=new T.Vector3(),offset=new T.Vector3(),projected=new T.Vector3(),matrix=new T.Matrix4();
@@ -250,6 +265,7 @@ function light(l,i,quiet){
 }
 function collect(l,i){
  light(l,i);score+=100;
+ const mate=soc.mate();if(mate&&soc.dist(mate)<10){score+=50;if(Math.random()<.5)soc.say(mate,pickL(['Team light! +50 ✨','We did it! 🎉','So pretty together 🏮']));}
  burst(l.x,l.y,l.z,34,3.1,'#ffd15d',1.25);
  $('points').textContent=score;$('count').textContent=count+'/25';report('score',{score});
  session++;report('progress',{n:session});saveNow();
@@ -310,8 +326,21 @@ function follow(dt){
 }
 function animateTown(dt){
  player.root.position.copy(pos);player.root.rotation.set(0,heading,lean,'YXZ');
- for(const r of riders){r.a+=dt*r.v/r.r;const [x,z]=polar(r.r,r.a);
- r.o.root.position.set(x,height(r.r),z);r.o.root.rotation.y=r.a+(r.v>0?1:-1)*Math.PI/2;}
+ for(const r of riders){let face;r.cool-=dt;if(r.hop>0)r.hop-=dt;
+  if(r.mode==='follow'){const tx=pos.x-Math.sin(heading)*3.4+Math.cos(heading)*1.5,tz=pos.z-Math.cos(heading)*3.4-Math.sin(heading)*1.5,dx=tx-r.x,dz=tz-r.z,d=Math.hypot(dx,dz);
+   const sp=Math.min(d*2.2,12);if(d>.05){r.x+=dx/d*sp*dt;r.z+=dz/d*sp*dt;}face=d>.3?Math.atan2(dx,dz):heading;}
+  else{
+   if(r.wait>0){r.wait-=dt;}
+   else if(r.mode==='radial'){const s=Math.sign(r.r2-r.r);r.r+=s*Math.abs(r.v)*dt;if(Math.sign(r.r2-r.r)!==s){r.r=r.r2;r.mode='ring';r.v=(Math.random()<.5?-1:1)*Math.abs(r.v);r.cool=5;}}
+   else{r.a+=dt*r.v/r.r;
+    // switch street at a crossing now and then, so riders roam the whole town
+    const step=TAU/5,near=Math.round(r.a/step)*step;
+    if(r.cool<=0&&Math.abs(r.a-near)*r.r<.35&&Math.random()<.5){r.a=near;r.r2=pickL([14,30,46].filter(v=>v!==r.r));r.mode='radial';r.cool=4;}
+    // stop for a moment by a lantern someone lit
+    else if(r.cool<=0){const l=lamps.find(l=>l.lit&&Math.hypot(l.x-r.x,l.z-r.z)<2.6);if(l&&Math.random()<.4){r.wait=3;r.cool=12;if(soc.dist(r.sp)<40)soc.say(r.sp,pickL(['Love this glow ✨','Thanks for lighting this one! 🏮','So cozy here']));}}}
+   [r.x,r.z]=polar(r.r,r.a);face=r.mode==='radial'?r.a+(r.r2<r.r?Math.PI:0):r.a+(r.v>0?1:-1)*Math.PI/2;}
+  r.o.root.position.set(r.x,ground(r.x,r.z)+(r.hop>0?Math.sin(r.hop*Math.PI*2)*.3:0),r.z);
+  r.o.root.rotation.y=r.wait>0&&r.hop>0?Math.atan2(pos.x-r.x,pos.z-r.z):face;}
  lamps.forEach((l,i)=>{if(!l.lit)return;
  l.age+=dt;const v=villagers[i];v.root.scale.setScalar(.86);
  v.root.position.set(0,0,1.68+Math.min(1,l.age)*1.13).applyMatrix4(l.base);
@@ -353,7 +382,7 @@ function loop(t){
  if(festival-lastBurst>.38){burst(rand()*26-13,12+rand()*10,-60-rand()*6,130,7+rand()*4,pick(['#ffd05b','#fe7e83','#83fff0','#dba0ff']),1.85);lastBurst=festival;}
  if(state==='festival'&&festival>2.1){state='end';$('title').innerHTML='Harbour<br>aglow';$('info').textContent='25 lanterns lit · '+timeText(elapsed)+' · '+score+' points';$('start').textContent='Ride again';$('panel').hidden=false;}
  }
- evening(dt);animateTown(dt);updateParticles(dt);labels();
+ evening(dt);animateTown(dt);updateParticles(dt);labels();soc.update(dt,state==='running');
  const focus=state==='intro'?look.set(0,6,0):pos;sun.target.position.copy(focus);sun.position.copy(focus).add(offset.set(-24,40,-16));
  sky.position.copy(camera.position);renderer.render(scene,camera);
 }

@@ -4,6 +4,16 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Playtest — prototype</title>
+<meta name="description" content="Play new games before anyone else. Swipe, join in one tap, finish a short mission and tell the maker what you think.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Playtest — play new games before anyone else">
+<meta property="og:description" content="Swipe, join in one tap, finish a short mission and tell the maker what you think.">
+<meta property="og:image" content="https://baharehtavakoli.github.io/playtest-prototype/games/glide/cover.jpg">
+<meta property="og:url" content="https://baharehtavakoli.github.io/playtest-prototype/">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#0B0D17">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Unbounded:wght@700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="app.css">
@@ -77,6 +87,15 @@
 
   <!-- one-tap question when someone leaves before finishing the mission -->
   <div id="leave" class="hidden"><div class="grab"></div><div class="l-t">Leaving?</div><p class="muted">One tap tells the maker why. It helps them fix the game.</p><div class="chips wrap l-chips"></div><button id="l-skip">Skip</button></div>
+
+  <!-- the game's Discord community -->
+  <div id="dc" class="hidden"><div class="grab"></div>
+    <div class="dc-head"><span class="dc-logo"></span><div><div class="dc-t">Discord</div><div class="dc-n"></div></div><button class="icon-btn" id="dc-close" aria-label="Close"><i data-i="x"></i></button></div>
+    <p class="dc-who muted"></p>
+    <div class="chips wrap dc-ch"><span class="chip"># general</span><span class="chip"># feedback</span><span class="chip"># screenshots</span><span class="chip"># find-a-friend</span></div>
+    <button class="btn dc-join">Join the server</button>
+    <button class="dc-inv">Invite friends to play</button>
+  </div>
 
   <div id="toast" class="hidden"></div>
 </div>

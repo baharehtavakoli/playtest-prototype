@@ -1,5 +1,6 @@
 // Skyward Glide: paraglide between bright low-poly islands. Everything is built in code (no model files).
 import * as THREE from 'three';
+import {social} from '../_kit/social.js';
 import {setup, followSun, rng, fbm, mat, PAL, Instancer, plantTree, plantFlower, house, windmill, person, nameTag, glowTexture, controls, post, clamp, angleDiff} from '../_kit/kit.js';
 
 const R = rng(11);
@@ -144,12 +145,25 @@ function makeGlider(c1, c2, shirt){
   return g;
 }
 const me = makeGlider(0xff5c8a, 0xffd43b, 0x8B5CFF); me.rotation.order='YXZ'; scene.add(me);
-const others = [['Nova',0x3df5c4,0x4dabf7,'#3DF5C4'],['Mira',0xffa94d,0xff6b6b,'#FFA94D'],['Juno',0xb197fc,0xffffff,'#B197FC'],['Rafi',0x69db7c,0xffd43b,'#69DB7C'],['Theo',0x4dabf7,0xff5c8a,'#4DABF7'],['Sam',0xffd43b,0x845ef7,'#FFD43B']]
-  .map(([n,c1,c2,css],i)=>{ const g=makeGlider(c1,c2,0xffffff); const tag=nameTag(n,css); tag.position.y=9.6; tag.scale.set(6,1.5,1); g.add(tag); scene.add(g);
-    const isl = islands[(i*3+1)%islands.length]; return {g, cx:isl.x, cz:isl.z, rad:30+R()*30, alt:30+R()*30, sp:(.18+R()*.1)*(R()<.5?-1:1), a:R()*6.28}; });
+// other players: some race the ring route, some ride thermals, one can team up and fly beside you
+const others = [['Nova',0x3df5c4,0x4dabf7,'#3DF5C4'],['Mira',0xffa94d,0xff6b6b,'#FFA94D'],['Juno',0xb197fc,0xffffff,'#B197FC'],['Rafi',0x69db7c,0xffd43b,'#69DB7C'],
+  ['Theo',0x4dabf7,0xff5c8a,'#4DABF7'],['Sam',0xffd43b,0x845ef7,'#FFD43B'],['Ava',0xff6fae,0xffffff,'#FF6FAE'],['Lee',0x63e6be,0xff922b,'#63E6BE']]
+  .map(([n,c1,c2,css],i)=>{ const g=makeGlider(c1,c2,0xffffff); g.rotation.order='YXZ'; const tag=nameTag(n,css); tag.position.y=9.6; tag.scale.set(6,1.5,1); g.add(tag); scene.add(g);
+    const k=(i*3)%RINGS, from=route[k].p; g.position.set(from.x+(R()-.5)*30, from.y+(R()-.5)*8, from.z-20-R()*30);
+    return {g, name:n, css, mode:i%3===2?'thermal':'route', k, side:(R()-.5)*8, yaw:0, bank:0, speed:14+R()*3, th:null, climb:0, wig:0}; });
 
 // ---------- game state ----------
 const ctl = controls({anywhere:true});
+const soc = social(camera, {range:70, onGreet: p=>{ const o=others.find(x=>x.p===p); if(o) o.wig=1.4; }, nobody:'No one is close — fly nearer to a glider',
+  ambient: p => p.mode==='thermal' ? 'Riding a thermal here, come up! ↑' : pick(['Ring '+(p.k+1)+' coming up!','The view from up here 😍','Anyone want to race?','Combo ×3 💫','Watch the sea, it\'s close!']),
+  waveReplies:['👋 Hey!','Hi! Nice glider 😄','Wave back 👋','Hey there, sky buddy!'],
+  teamYes:['Sure! I\'ll fly at your wing 🪂','Let\'s go together!','Lead the way, I\'m right behind you'],
+  teamEnd:['Great flight! See you up here 👋','That was fun, thanks!'], teamLabel:'Flying with',
+  answers:[[/race|بیا مسابقه/i,['You\'re on! 🏁','Ha, catch me!']],[/thermal|lift|up|بالا/i,['Look for the sparkles ✨ they push you up','There\'s one near the big island!']],[/ring|حلقه/i,['Follow the pink arrow to the next ring','I\'m on ring 9, catch up!']],[/thank|merci|مرسی|ممنون/i,['Anytime 💜','😊']],[/nice|cool|wow|قشنگ|عالی/i,['Thanks! You too 😄','🙌']]],
+  replies:['😄','Haha yes!','Totally','See you up there 🪂','👍']});
+function pick(a){ return a[Math.floor(Math.random()*a.length)]; }
+others.forEach(o=>o.p = soc.add(o.name, o.css, o.g, 11));
+soc.setMe(me, 10); window.__soc=soc;
 const S = {state:'intro', score:0, lives:3, target:0, combo:1, yaw:0, speed:16, vy:0, bank:0, t:0, checkpoint:null, inThermal:false};
 window.__g = S; S.route = route; S.thermals = thermals;
 const pos = me.position; pos.set(0, 52, -10); S.pos = pos;
@@ -202,7 +216,7 @@ function frame(now){
     // rings
     for(let i=S.target;i<Math.min(RINGS,S.target+3);i++){ const r=rings[i]; local.copy(pos); r.worldToLocal(local);
       if(Math.abs(local.z) < 2 && Math.hypot(local.x, local.y+3.5) < 6.6){
-        const pts = 100*S.combo; S.score += pts; msg(`+${pts}${S.combo>1?`<br><small>combo ×${S.combo}</small>`:''}`, 900);
+        const mate = soc.mate(), together = mate && soc.dist(mate) < 45, pts = 100*S.combo + (together?50:0); S.score += pts; msg(`+${pts}${together?`<br><small>flying with ${mate.name} +50</small>`:S.combo>1?`<br><small>combo ×${S.combo}</small>`:''}`, 900);
         S.combo = i===S.target ? Math.min(5, S.combo+1) : 1; for(let k=S.target;k<=i;k++) rings[k].visible=false;
         session += i+1-S.target; S.target = i+1; hud(); post({type:'score', score:S.score}); post({type:'progress', n:session}); post({type:'save', data:{target:S.target, score:S.score}});
         if(S.target >= RINGS){ S.score += 1000; hud(); end(true); } break; } }
@@ -223,8 +237,21 @@ function frame(now){
   tGeo.attributes.position.needsUpdate = true;
 
   // other players circling
-  for(const o of others){ o.a += o.sp*dt; const x=o.cx+Math.cos(o.a)*o.rad, z=o.cz+Math.sin(o.a)*o.rad;
-    o.g.position.set(x, o.alt+Math.sin(S.t*.4+o.a)*3, z); o.g.rotation.set(0, Math.atan2(-Math.sin(o.a)*o.sp, Math.cos(o.a)*o.sp), Math.sign(o.sp)*.35); }
+  for(const o of others){ const gp=o.g.position; let tx, ty, tz, sp=o.speed;
+    if(o.p.follow>0){ // teammate: hold a spot at your wing
+      tx=pos.x+fwd.x*2+fwd.z*11; tz=pos.z+fwd.z*2-fwd.x*11; ty=pos.y+1.5; sp=clamp(Math.hypot(tx-gp.x,tz-gp.z)*.9+S.speed*.8, 10, 30); }
+    else if(o.mode==='thermal'){ if(!o.th) o.th=thermals.reduce((b,t)=>Math.hypot(t.x-gp.x,t.z-gp.z)<Math.hypot(b.x-gp.x,b.z-gp.z)?t:b);
+      const d=Math.hypot(o.th.x-gp.x,o.th.z-gp.z); o.climb+=dt;
+      if(d<16){ const a=Math.atan2(gp.z-o.th.z, gp.x-o.th.x)+.6; tx=o.th.x+Math.cos(a)*8; tz=o.th.z+Math.sin(a)*8; ty=Math.min(o.th.top, gp.y+6); }
+      else { tx=o.th.x; tz=o.th.z; ty=gp.y; }
+      if(o.climb>26){ o.mode='route'; o.th=null; o.climb=0; o.k=route.reduce((b,r,i)=>r.p.distanceTo(gp)<route[b].p.distanceTo(gp)?i:b,0); } }
+    else { const r=route[o.k].p; tx=r.x+o.side; ty=r.y-3.5; tz=r.z;
+      if(Math.hypot(tx-gp.x,tz-gp.z)<9){ o.k=(o.k+1)%RINGS; if(R()<.08){ o.mode='thermal'; o.climb=0; } } }
+    const want=Math.atan2(tx-gp.x, tz-gp.z), turn=clamp(angleDiff(want,o.yaw),-1,1);
+    o.yaw+=turn*Math.min(1,dt*1.4); o.bank+=(-turn*.6-o.bank)*Math.min(1,dt*3);
+    gp.x+=Math.sin(o.yaw)*sp*dt; gp.z+=Math.cos(o.yaw)*sp*dt; gp.y+=(ty-gp.y)*Math.min(1,dt*.6);
+    if(o.wig>0) o.wig-=dt; o.g.rotation.set(0, o.yaw, o.bank + (o.wig>0?Math.sin(o.wig*14)*.5:0)); }
+  soc.update(dt, play);
   mills.forEach(w=>w.userData.hub.rotation.z += dt*1.2);
 
   updateSea(S.t, pos.x, pos.z);

@@ -246,3 +246,37 @@ img.av{width:40px;height:40px;border-radius:50%;background:#fff;flex:none}
 .bdg span{font-size:20px}
 .bdg b{font-size:10px;line-height:1.15}
 .bdg small{display:none}
+
+/* ---------- Discord, invite and chat while playing ---------- */
+.join-row{display:flex;gap:8px}
+.join-row .btn.join{flex:1;min-width:0}
+.dc-btn{width:50px;height:50px;flex:none;border-radius:14px;background:#5865F2;display:grid;place-items:center;color:#fff}
+.dc-btn svg{width:24px;height:24px}
+#dc{position:absolute;left:0;right:0;bottom:0;z-index:21;background:var(--surface);border-radius:28px 28px 0 0;padding:12px 22px 22px}
+.dc-head{display:flex;align-items:center;gap:12px;margin:6px 0 12px}
+.dc-head>div{flex:1}
+.dc-logo{width:46px;height:46px;border-radius:14px;background:#5865F2 center/26px no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='white'%3E%3Cpath d='M20.317 4.37a19.791 19.791 0 0 0-4.885-1.515.074.074 0 0 0-.079.037c-.21.375-.444.864-.608 1.25a18.27 18.27 0 0 0-5.487 0 12.64 12.64 0 0 0-.617-1.25.077.077 0 0 0-.079-.037A19.736 19.736 0 0 0 3.677 4.37a.07.07 0 0 0-.032.027C.533 9.046-.32 13.58.099 18.057a.082.082 0 0 0 .031.057 19.9 19.9 0 0 0 5.993 3.03.078.078 0 0 0 .084-.028 14.09 14.09 0 0 0 1.226-1.994.076.076 0 0 0-.041-.106 13.107 13.107 0 0 1-1.872-.892.077.077 0 0 1-.008-.128 10.2 10.2 0 0 0 .372-.292.074.074 0 0 1 .077-.01c3.928 1.793 8.18 1.793 12.062 0a.074.074 0 0 1 .078.01c.12.098.246.198.373.292a.077.077 0 0 1-.006.127 12.299 12.299 0 0 1-1.873.892.077.077 0 0 0-.041.107c.36.698.772 1.362 1.225 1.993a.076.076 0 0 0 .084.028 19.839 19.839 0 0 0 6.002-3.03.077.077 0 0 0 .032-.054c.5-5.177-.838-9.674-3.549-13.66a.061.061 0 0 0-.031-.03zM8.02 15.33c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.956-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.956 2.418-2.157 2.418zm7.975 0c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.955-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.946 2.418-2.157 2.418z'/%3E%3C/svg%3E")}
+.dc-t{font-family:Unbounded,sans-serif;font-size:17px}
+.dc-n{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--muted);margin-top:3px}
+.dc-n .dot{width:8px;height:8px;border-radius:50%;background:#3DF5C4}
+.dc-who{margin:0 0 12px;font-size:14px}
+.dc-ch{margin-bottom:16px}
+.dc-ch .chip{font-size:13px}
+#dc .dc-join{background:#5865F2}
+.dc-inv{display:block;margin:14px auto 0;color:var(--muted);font-weight:600;font-size:14px}
+.q-icon{width:44px;height:44px;flex:none;border-radius:12px;background:var(--surface2);display:grid;place-items:center;color:#fff}
+.q-icon svg{width:20px;height:20px}
+.q-dc{background:#5865F2}
+.q-actions .q-go{flex:1}
+.chat-tog{position:relative}
+.chat-tog.off{opacity:.55}
+.chat-tog.off:after{content:"";position:absolute;left:50%;top:50%;width:26px;height:2px;margin:-1px 0 0 -13px;background:#fff;border-radius:2px;transform:rotate(-45deg);box-shadow:0 0 0 1.5px rgba(11,13,23,.8)}
+.chatlog{position:absolute;left:12px;bottom:68px;width:66%;z-index:5;display:flex;flex-direction:column;align-items:flex-start;gap:4px;pointer-events:none}
+.chatlog div{background:rgba(11,13,23,.62);backdrop-filter:blur(4px);font-size:12.5px;line-height:1.3;padding:5px 10px;border-radius:12px;max-width:100%;overflow-wrap:anywhere;animation:up .25s ease;transition:opacity .6s}
+.chatlog div.fade{opacity:0}
+.chatlog b{font-weight:700}
+.chatin{position:absolute;left:10px;right:10px;bottom:66px;z-index:7;display:flex;gap:8px;align-items:center;background:rgba(22,26,43,.96);border:1px solid rgba(255,255,255,.14);border-radius:18px;padding:6px 6px 6px 12px;animation:up .2s ease}
+.chatin input{flex:1;min-width:0;background:none;border:0;outline:0;color:#fff;font:500 15px "Plus Jakarta Sans",sans-serif;height:36px}
+.chatin .send{width:38px;height:38px;border-radius:12px;background:var(--primary);display:grid;place-items:center;flex:none}
+.chatin .send svg{width:18px;height:18px}
+.chatin .hide-chat{font-size:12px;font-weight:600;color:var(--muted);padding:0 6px;white-space:nowrap}

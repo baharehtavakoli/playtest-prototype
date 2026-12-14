@@ -18,3 +18,6 @@ Images:
 - **Avatars** (`img/avatars/*.svg`): generated with DiceBear (https://www.dicebear.com). People use the “Lorelei” style by Lisa Wischofsky, studios use the “Shapes” style by DiceBear. Both CC0 1.0. All names are fictional.
 - **Coming-soon covers** (`img/kenney/*.png`): preview images of Kenney’s Pirate, Space, Nature, Castle, Survival and Fantasy Town kits, https://kenney.nl, CC0. The games and makers they illustrate are fictional.
 - **Game covers** (`games/*/cover.jpg`): screenshots of each game, captured from the games in this prototype.
+
+- **Discord logo** in the Discord button and sheet: from Simple Icons (CC0). Discord is a trademark of Discord Inc.; used only to label the link to each game's Discord server.
+- **Other players in the games** are simulated (they move, chat and reply on their own); there is no real multiplayer server in this prototype.

@@ -1,5 +1,6 @@
 // Mossbound: walk through a bright low-poly forest at golden hour and find glowing mushrooms. Built entirely in code.
 import * as THREE from 'three';
+import {social} from '../_kit/social.js';
 import {setup, followSun, rng, fbm, mat, PAL, Instancer, plantTree, plantFlower, house, person, animatePerson, nameTag, glowTexture, controls, post, clamp, lerp, smooth, angleDiff} from '../_kit/kit.js';
 
 const R = rng(23);
@@ -90,7 +91,7 @@ for(let k=0;k<200 && caps.length<30;k++){
     const st=new THREE.Mesh(new THREE.CylinderGeometry(.13*s,.18*s,.6*s,6), stemMat); st.position.set(ox,.3*s,oz);
     const cp=new THREE.Mesh(new THREE.SphereGeometry(.42*s,10,6,0,Math.PI*2,0,Math.PI/2), capMat); cp.position.set(ox,.55*s,oz); g.add(st,cp); }
   const h = new THREE.Sprite(halo); h.scale.setScalar(3.2); h.position.y = .7; g.add(h);
-  g.position.set(x,y,z); scene.add(g); caps.push({x,z,g,got:false, ph:R()*6});
+  g.position.set(x,y,z); scene.add(g); caps.push({x,z,g,h,got:false, ph:R()*6, hint:0});
 }
 // burst particles when one is picked
 const burstGeo = new THREE.BufferGeometry(), BN = 40, bPos = new Float32Array(BN*3), bVel = [];
@@ -115,16 +116,46 @@ for(let k=0;k<16;k++){ const g=new THREE.Group(); const c=[0xff6fae,0xffd43b,0x4
 
 // ---------- people ----------
 const me = person({shirt:0xff6b6b, pants:0x3b5bdb, hat:0xffd43b, pack:0x2b8a3e}); scene.add(me);
-const npcs = [['Nova',0x3df5c4,'#3DF5C4'],['Mira',0xffa94d,'#FFA94D'],['Juno',0xb197fc,'#B197FC'],['Rafi',0x4dabf7,'#4DABF7'],['Ava',0xff6fae,'#FF6FAE']].map(([n,c,css],i)=>{
+// other players explore on their own: they look for glowcaps, warm up at the fire, sit by the pond, and call you over
+const npcs = [['Nova',0x3df5c4,'#3DF5C4'],['Mira',0xffa94d,'#FFA94D'],['Juno',0xb197fc,'#B197FC'],['Rafi',0x4dabf7,'#4DABF7'],['Ava',0xff6fae,'#FF6FAE'],
+  ['Sam',0xffd43b,'#FFD43B'],['Lee',0x63e6be,'#63E6BE'],['Pip',0xff922b,'#FF922B']].map(([n,c,css],i)=>{
   const p = person({shirt:c, pants:0x495057, hat:0xffffff, pack:0x845ef7}); const tag = nameTag(n,css); tag.position.y = 2.9; tag.scale.set(2.6,.65,1); p.add(tag); scene.add(p);
-  const z = 80 - i*40; return {p, z, off:(i%2?1.2:-1.2), sp:(1.2+R()*.8)*(i%2?1:-1), stop:0}; });
+  const z = 90 - i*24, x = pathX(z)+(i%2?2:-2); p.position.set(x, heightAt(x,z), z);
+  return {p, name:n, css, tx:x, tz:z, kind:'walk', wait:R()*3, sp:1.5+R()*.6, yaw:0, stuck:0, lx:x, lz:z, hop:0}; });
 // one friend fishing by the pond
-{ const f=person({shirt:0xffd43b, pants:0x343a40, hat:0x4dabf7, pack:0xff6b6b}); const tag=nameTag('Tidebit','#FFD43B'); tag.position.y=2.9; tag.scale.set(2.6,.65,1); f.add(tag);
+const fisher=person({shirt:0xffd43b, pants:0x343a40, hat:0x4dabf7, pack:0xff6b6b});
+{ const f=fisher; const tag=nameTag('Tidebit','#FFD43B'); tag.position.y=2.9; tag.scale.set(2.6,.65,1); f.add(tag);
   const a=2.4, x=POND.x+Math.cos(a)*(POND.r+2.2), z=POND.z+Math.sin(a)*(POND.r+2.2); f.position.set(x, heightAt(x,z), z); f.lookAt(POND.x, f.position.y, POND.z); scene.add(f);
   const rod=new THREE.Mesh(new THREE.CylinderGeometry(.03,.03,3.4,4), mat(0x8a5a3b)); rod.position.set(.45,1.9,1.3); rod.rotation.x=1.05; f.add(rod); }
 
 // ---------- state & controls ----------
 const ctl = controls();
+const pick = a => a[Math.floor(Math.random()*a.length)];
+const soc = social(camera, {range:16, headY:3.3, nobody:'No one is close — walk up to someone',
+  ambient: p => p.name==='Tidebit' ? pick(['Something is biting! 🎣','The pond is so calm today','Caught a tiny fish 🐟']) : pick(['This forest is so pretty 🌿','Has anyone checked near the cabin?','I love the fireflies here ✨','Going to warm up by the fire 🔥','Found a quiet spot 🍄']),
+  waveReplies:['👋 Hi!','Hey! Finding many glowcaps?','Hello friend 🌿','👋 Nice hat!'],
+  teamYes:['Sure! Let\'s look together 🍄','Yes! I\'ll help you spot them','Let\'s go, I\'ll follow you'], teamLabel:'Exploring with',
+  teamEnd:['That was fun, thanks for the walk 👋','I\'m going to rest a bit. See you!'],
+  onGreet: p => { const n=npcs.find(x=>x.sp_===p); if(n){ n.hop=.5; n.wait=Math.max(n.wait,2.5); n.yaw=Math.atan2(pos.x-n.p.position.x, pos.z-n.p.position.z); } },
+  answers:[[/mushroom|glow|cap|قارچ/i,['I saw one past the big trees 👉','Check by the pond!','There\'s one near the cabin 🍄']],[/fire|cabin|آتیش|کلبه/i,['The fire is so cozy 🔥 by the cabin']],[/fish|pond|ماهی/i,['Tidebit is fishing at the pond 🎣']],[/thank|merci|مرسی|ممنون/i,['Anytime 💜','😊']],[/beautiful|pretty|nice|قشنگ|عالی/i,['Right? Wait till the fireflies come out ✨','I could stay here all day 🌿']]],
+  replies:['😄','Haha yes!','🌿','Totally','👍']});
+npcs.forEach(n=>n.sp_=soc.add(n.name, n.css, n.p, 3.3));
+const fishP = soc.add('Tidebit', '#FFD43B', fisher, 3.3); fishP.stay='I\'m fishing right now 🎣 maybe later!';
+soc.setMe(me, 3.3); window.__soc=soc;
+let hintT = 6;
+// keep people out of tree trunks, rocks and the cabin
+function bump(nx, nz){ const cx=Math.floor(nx/CELL), cz=Math.floor(nz/CELL);
+  for(let i=-1;i<=1;i++) for(let j=-1;j<=1;j++){ const list=grid.get(`${cx+i},${cz+j}`); if(!list) continue;
+    for(const t of list){ const dx=nx-t.x, dz=nz-t.z, d=Math.hypot(dx,dz), m=t.r+.45; if(d<m && d>0){ nx=t.x+dx/d*m; nz=t.z+dz/d*m; } } }
+  if(Math.hypot(nx-POND.x, nz-POND.z) < POND.r+.6){ const a=Math.atan2(nz-POND.z, nx-POND.x); nx=POND.x+Math.cos(a)*(POND.r+.6); nz=POND.z+Math.sin(a)*(POND.r+.6); }
+  const rr = Math.hypot(nx,nz); if(rr > EDGE){ nx*=EDGE/rr; nz*=EDGE/rr; } return [nx, nz]; }
+// where someone goes next: mostly somewhere near you, so the forest feels shared
+function nextGoal(n){ const r=R(), near=caps.filter(c=>!c.got && Math.hypot(c.x-pos.x,c.z-pos.z)<70);
+  if(r<.45 && near.length){ const c=near[Math.floor(R()*near.length)]; n.kind='cap'; n.cap=c; n.tx=c.x+1.4; n.tz=c.z+1.4; }
+  else if(r<.6){ n.kind='fire'; const a=R()*6.28; n.tx=fire.position.x+Math.cos(a)*2.6; n.tz=fire.position.z+Math.sin(a)*2.6; }
+  else if(r<.72){ n.kind='pond'; const a=R()*6.28; n.tx=POND.x+Math.cos(a)*(POND.r+1.5); n.tz=POND.z+Math.sin(a)*(POND.r+1.5); }
+  else { n.kind='walk'; const z=clamp(pos.z+(R()-.5)*70,-105,105); n.tx=pathX(z)+(R()-.5)*6; n.tz=z; }
+  n.stuck=0; n.lx=n.p.position.x; n.lz=n.p.position.z; }
 const S = {state:'intro', score:0, found:0, t:0, play:0, yaw:Math.PI, camYaw:Math.PI, pitch:.24, moving:0};
 window.__g = S; S.caps = caps;
 const pos = me.position; pos.set(START.x, heightAt(START.x,START.z), START.z); S.pos = pos;
@@ -163,13 +194,7 @@ function frame(now){
     const mx = f.x*(-inp.y) + r.x*inp.x, mz = f.z*(-inp.y) + r.z*inp.x;
     S.yaw += angleDiff(Math.atan2(mx,mz), S.yaw) * Math.min(1, dt*10);
     const sp = (mag > .92 ? 8.5 : 5.5*mag/.92+1);
-    let nx = pos.x + Math.sin(S.yaw)*sp*dt, nz = pos.z + Math.cos(S.yaw)*sp*dt;
-    // bump around trees, rocks and the cabin
-    const cx=Math.floor(nx/CELL), cz=Math.floor(nz/CELL);
-    for(let i=-1;i<=1;i++) for(let j=-1;j<=1;j++){ const list=grid.get(`${cx+i},${cz+j}`); if(!list) continue;
-      for(const t of list){ const dx=nx-t.x, dz=nz-t.z, d=Math.hypot(dx,dz), m=t.r+.45; if(d<m && d>0){ nx=t.x+dx/d*m; nz=t.z+dz/d*m; } } }
-    if(Math.hypot(nx-POND.x, nz-POND.z) < POND.r+.6){ const a=Math.atan2(nz-POND.z, nx-POND.x); nx=POND.x+Math.cos(a)*(POND.r+.6); nz=POND.z+Math.sin(a)*(POND.r+.6); }
-    const rr = Math.hypot(nx,nz); if(rr > EDGE){ nx*=EDGE/rr; nz*=EDGE/rr; }
+    const [nx, nz] = bump(pos.x + Math.sin(S.yaw)*sp*dt, pos.z + Math.cos(S.yaw)*sp*dt);
     pos.x = nx; pos.z = nz; S.moving = mag;
     if(!ctl.lookActive && inp.y < .3) S.camYaw += angleDiff(S.yaw, S.camYaw) * dt * .9;
   } else S.moving = 0;
@@ -180,9 +205,11 @@ function frame(now){
   // mushrooms
   let near = null, nd = 1e9;
   for(const c of caps){ if(c.got) continue; c.g.children.forEach((m,i)=>{ if(m.isSprite) m.material.opacity = .6+Math.sin(S.t*3+c.ph)*.3; });
+    if(c.hint>0){ c.hint-=dt; c.h.scale.setScalar(3.2+(c.hint>0?2.4+Math.sin(S.t*6)*.8:0)); }
     const d = Math.hypot(c.x-pos.x, c.z-pos.z);
     if(play && d < 1.7){ c.got = true; c.g.visible = false; S.found++; S.score += 100 + Math.max(0, 60-Math.floor(S.play/10))*2;
-      msg(`+ Glowcap! <br><small>${S.found} of ${caps.length}</small>`); hud(); post({type:'score', score:S.score}); session++; post({type:'progress', n:session}); saveNow();
+      const mate = soc.mate(), together = mate && soc.dist(mate) < 10; if(together){ S.score += 50; if(R()<.5) soc.say(mate, pick(['Yay, we found it! 🎉','Nice one! ✨','Teamwork 🙌'])); }
+      msg(`+ Glowcap! <br><small>${together?`found with ${mate.name} +50`:`${S.found} of ${caps.length}`}</small>`); hud(); post({type:'score', score:S.score}); session++; post({type:'progress', n:session}); saveNow();
       burst.position.set(c.x, heightAt(c.x,c.z)+.6, c.z); burst.visible = true; burstT = 0; bVel.length = 0;
       for(let k=0;k<BN;k++){ bPos[k*3]=bPos[k*3+1]=bPos[k*3+2]=0; bVel.push([(R()-.5)*5, 2+R()*4, (R()-.5)*5]); }
       if(S.found === caps.length){ S.score += 2000; hud(); S.state='over'; post({type:'gameover', score:S.score}); post({type:'save', data:{got:[], score:0}});
@@ -197,10 +224,26 @@ function frame(now){
   if(play) $('time').textContent = fmtT(S.play);
 
   // the world keeps moving
-  for(const n of npcs){ if(n.stop > 0){ n.stop -= dt; animatePerson(n.p, S.t, 0); continue; }
-    n.z += n.sp*dt; if(Math.abs(n.z) > 105){ n.sp *= -1; n.z = Math.sign(n.z)*105; } if(R() < .002) n.stop = 2+R()*3;
-    const x = pathX(n.z)+n.off; n.p.position.set(x, heightAt(x,n.z), n.z); n.p.rotation.y = n.sp>0 ? Math.atan2(pathX(n.z+1)-pathX(n.z), 1) : Math.atan2(pathX(n.z-1)-pathX(n.z), -1);
-    animatePerson(n.p, S.t+n.z, .55); }
+  for(const n of npcs){ const np=n.p.position, mate=n.sp_.follow>0;
+    if(mate){ n.tx=pos.x-Math.sin(S.yaw)*2.4+Math.cos(S.yaw)*1.6; n.tz=pos.z-Math.cos(S.yaw)*2.4-Math.sin(S.yaw)*1.6; n.wait=0; }
+    const dx=n.tx-np.x, dz=n.tz-np.z, d=Math.hypot(dx,dz);
+    if(n.hop>0) n.hop-=dt;
+    if(n.wait>0 && !mate){ n.wait-=dt; animatePerson(n.p, S.t, 0); if(n.wait<=0) nextGoal(n); }
+    else if(d<.6){ animatePerson(n.p, S.t, 0);
+      if(!mate){ n.wait=3+R()*5;
+        if(n.kind==='cap' && !n.cap.got){ n.cap.hint=14; if(soc.dist(n.sp_)<60) soc.say(n.sp_, pick(['Found a glowcap here! ✨ come see','Over here, there\'s one by me 🍄','Ooh, a glowing one! 👉'])); }
+        if(n.kind==='fire') n.wait=6+R()*6; } }
+    else { const sp = mate ? clamp(d*1.6, 0, 8.5) : n.sp; n.yaw += angleDiff(Math.atan2(dx,dz), n.yaw)*Math.min(1,dt*8);
+      const [x,z] = bump(np.x+Math.sin(n.yaw)*sp*dt, np.z+Math.cos(n.yaw)*sp*dt); np.x=x; np.z=z;
+      n.stuck+=dt; if(n.stuck>4){ if(Math.hypot(np.x-n.lx,np.z-n.lz)<1.5 && !mate) nextGoal(n); n.stuck=0; n.lx=np.x; n.lz=np.z; }
+      animatePerson(n.p, S.t+n.tx, sp>6?1.25:.55); }
+    np.y = heightAt(np.x, np.z) + (n.hop>0 ? Math.sin(n.hop*Math.PI*2)*.35 : 0);
+    n.p.rotation.y = (n.wait>0 && n.hop>0) || d<.6 && mate ? Math.atan2(pos.x-np.x, pos.z-np.z) : n.yaw; }
+  // a teammate spots glowcaps for you
+  const mate = soc.mate(); hintT -= dt;
+  if(play && mate && mate!==fishP && hintT<=0){ hintT=12; const c=caps.filter(c=>!c.got).sort((a,b)=>Math.hypot(a.x-pos.x,a.z-pos.z)-Math.hypot(b.x-pos.x,b.z-pos.z))[0];
+    if(c && Math.hypot(c.x-pos.x,c.z-pos.z)<45){ c.hint=15; soc.say(mate, pick(['I think I see one glowing over there 👉','Look! That one is shining ✨','There, near those trees 🍄'])); } }
+  soc.update(dt, play);
   for(const f of flies){ f.ph += dt*14; f.pL.rotation.z = Math.sin(f.ph)*.9; f.pR.rotation.z = -Math.sin(f.ph)*.9;
     const dx=f.tx-f.g.position.x, dz=f.tz-f.g.position.z; if(Math.hypot(dx,dz)<1){ f.tx+= (R()-.5)*10; f.tz+=(R()-.5)*10; }
     f.g.position.x += dx*dt*.5; f.g.position.z += dz*dt*.5; f.g.position.y = heightAt(f.g.position.x,f.g.position.z)+1.3+Math.sin(S.t*2+f.ph*.05)*.5; f.g.rotation.y = Math.atan2(dx,dz); }

@@ -55,7 +55,13 @@ const $ = s => document.querySelector(s);
 const game = id => GAMES.find(g => g.id===id);
 function ratingOf(g){ let sum=g.seed?g.seed.sum:0, n=g.seed?g.seed.n:0; S.tests.filter(t=>t.game===g.id && t.stars).forEach(t=>{sum+=t.stars;n++}); return {avg:n?(sum/n).toFixed(1):'–', n}; }
 const fmt = n => n>=1000 ? (n/1000).toFixed(1).replace('.0','')+'k' : String(n);
-function toast(msg){ const t=$('#toast'); t.textContent=msg; t.classList.remove('hidden'); clearTimeout(toast.h); toast.h=setTimeout(()=>t.classList.add('hidden'),2200); }
+function toast(msg, ms=2200){ const t=$('#toast'); t.textContent=msg; t.classList.remove('hidden'); clearTimeout(toast.h); toast.h=setTimeout(()=>t.classList.add('hidden'),ms); }
+// Discord logo (Simple Icons, CC0): the community of each game lives on its Discord server
+const DC_SVG = '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M20.317 4.37a19.791 19.791 0 0 0-4.885-1.515.074.074 0 0 0-.079.037c-.21.375-.444.864-.608 1.25a18.27 18.27 0 0 0-5.487 0 12.64 12.64 0 0 0-.617-1.25.077.077 0 0 0-.079-.037A19.736 19.736 0 0 0 3.677 4.37a.07.07 0 0 0-.032.027C.533 9.046-.32 13.58.099 18.057a.082.082 0 0 0 .031.057 19.9 19.9 0 0 0 5.993 3.03.078.078 0 0 0 .084-.028 14.09 14.09 0 0 0 1.226-1.994.076.076 0 0 0-.041-.106 13.107 13.107 0 0 1-1.872-.892.077.077 0 0 1-.008-.128 10.2 10.2 0 0 0 .372-.292.074.074 0 0 1 .077-.01c3.928 1.793 8.18 1.793 12.062 0a.074.074 0 0 1 .078.01c.12.098.246.198.373.292a.077.077 0 0 1-.006.127 12.299 12.299 0 0 1-1.873.892.077.077 0 0 0-.041.107c.36.698.772 1.362 1.225 1.993a.076.076 0 0 0 .084.028 19.839 19.839 0 0 0 6.002-3.03.077.077 0 0 0 .032-.054c.5-5.177-.838-9.674-3.549-13.66a.061.061 0 0 0-.031-.03zM8.02 15.33c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.956-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.956 2.418-2.157 2.418zm7.975 0c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.955-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.946 2.418-2.157 2.418z"/></svg>';
+const DISCORD = {glide:{members:1840, online:212}, mossbound:{members:760, online:64}, lantern:{members:1120, online:131}};
+// invite a friend: the link opens the same game in the feed
+function invite(g){ const url=location.href.split('#')[0]+'#'+g.id+'/invite', text=`Come play ${g.title} with me on Playtest!`;
+  if(navigator.share) navigator.share({title:g.title, text, url}).catch(()=>{}); else { navigator.clipboard?.writeText(text+' '+url); toast('Invite link copied — send it to a friend'); } }
 
 // ---------- tester level: XP is the points earned across every game ----------
 const LEVELS = [[0,'Newcomer'],[50,'Explorer'],[150,'Scout'],[300,'Pathfinder'],[600,'Trailblazer'],[1000,'Legend']];
@@ -110,7 +116,7 @@ function buildFeed(){
       <button data-act="rate">${icon('star', '#FFC83D')}<span class="r-avg">${r.avg}</span></button>
       <button data-act="page">${icon('chat')}<span>${r.n}</span></button>
       <button data-act="save">${icon('bookmark', S.saved.includes(g.id)?'#fff':'none')}<span>${S.saved.includes(g.id)?'Saved':'Save'}</span></button>
-      <button data-act="share">${icon('send')}<span>Share</span></button>
+      <button data-act="share">${icon('send')}<span>Invite</span></button>
     </div>
     <div class="info">
       <div class="ticker"><img src="${AV(L.events[0][0])}" alt=""><span><b>${pname(L.events[0][0])}</b> ${L.events[0][1]}</span></div>
@@ -118,7 +124,7 @@ function buildFeed(){
       <h3>${g.title}</h3>
       <div class="by">by <b data-maker="${g.maker}">${m.name}</b> · ${g.genres[0]} · ${g.time}</div>
       <div class="mission ${S.missions[g.id]?'done':''}"><div><span class="m-lbl">${S.missions[g.id]?'✓ MISSION DONE':'MISSION'} · ~${g.mission.mins} min</span><b>${g.mission.text}</b></div><span class="m-rw">${icon('gift')}${S.missions[g.id]?'Play for fun':'+'+g.pts+' pts'}</span></div>
-      <button class="btn join" data-act="play"><span class="stack">${crowd.slice(0,3).map(p=>`<img src="${AV(p)}" alt="">`).join('')}</span>${S.progress[g.id]&&g.cont&&isSaved(g)?g.cont(S.progress[g.id]):'Join '+L.n+' players'}</button>
+      <div class="join-row"><button class="btn join" data-act="play"><span class="stack">${crowd.slice(0,3).map(p=>`<img src="${AV(p)}" alt="">`).join('')}</span>${S.progress[g.id]&&g.cont&&isSaved(g)?g.cont(S.progress[g.id]):'Join '+L.n+' players'}</button><button class="dc-btn" data-act="discord" aria-label="Join the Discord community">${DC_SVG}</button></div>
     </div>
   </article>`}).join('');
   feed.querySelectorAll('.card').forEach(card=>{
@@ -132,7 +138,8 @@ function buildFeed(){
       if(a==='rate') openSheet(g, 0, null);
       if(a==='save'){ S.saved = S.saved.includes(g.id) ? S.saved.filter(x=>x!==g.id) : [...S.saved, g.id]; save();
         el.innerHTML = icon('bookmark', S.saved.includes(g.id)?'#fff':'none') + `<span>${S.saved.includes(g.id)?'Saved':'Save'}</span>`; }
-      if(a==='share'){ const url=location.href.split('#')[0]+'#'+g.id; (navigator.share?navigator.share({title:g.title,url}).catch(()=>{}):navigator.clipboard?.writeText(url)); toast('Link to '+g.title+' copied'); }
+      if(a==='share') invite(g);
+      if(a==='discord') openDiscord(g);
     });
   });
 }
@@ -167,9 +174,13 @@ function startPlaying(card){
   const done = !!S.missions[g.id];
   const bar = document.createElement('div'); bar.className='playbar';
   bar.innerHTML = `<button class="leave" aria-label="Leave game">${icon('x')}</button>
-    <div class="mbar ${done?'done':''}"><div class="mrow"><span>${done?'✓ Mission done · free play':g.mission.text}</span><b class="mn">${done?'':'0/'+g.mission.goal}</b></div><div class="bar"><i class="mfill" style="width:${done?100:0}%"></i></div></div>`;
+    <div class="mbar ${done?'done':''}"><div class="mrow"><span>${done?'✓ Mission done · free play':g.mission.text}</span><b class="mn">${done?'':'0/'+g.mission.goal}</b></div><div class="bar"><i class="mfill" style="width:${done?100:0}%"></i></div></div>
+    <button class="leave chat-tog ${S.chatOff?'off':''}" aria-label="Chat">${icon('chat')}</button>`;
   bar.querySelector('.leave').onclick = () => leaveGame();
+  bar.querySelector('.chat-tog').onclick = () => toggleChatInput(card);
+  const log = document.createElement('div'); log.className='chatlog'; card.appendChild(log);
   card.appendChild(bar);
+  setTimeout(()=>f.contentWindow?.postMessage({src:'host', type:'chat-visible', on:!S.chatOff}, '*'), 400);
   play = {card, game:g, start:Date.now(), n:0};
 }
 function stopPlaying(){
@@ -177,6 +188,7 @@ function stopPlaying(){
   const {card} = play; play=null;
   card.classList.remove('playing'); feed.classList.remove('locked'); $('#s-feed').classList.remove('playing');
   card.querySelector('.playbar')?.remove(); card.querySelector('.quick')?.remove(); card.querySelector('.celebrate')?.remove();
+  card.querySelector('.chatlog')?.remove(); card.querySelector('.chatin')?.remove();
   const f=card.querySelector('iframe'); if(f) f.style.pointerEvents='none';
   buildFeedKeep();
 }
@@ -208,7 +220,7 @@ function openQuick(g, secs){
   q.innerHTML = `<div class="q-top"><b>How was this mission?</b><span>${Math.max(1,Math.round(secs/60))} min</span></div>
     <div class="q-stars">${[1,2,3,4,5].map(n=>`<button data-n="${n}">${icon('star','none')}</button>`).join('')}</div>
     <div class="q-q">${g.q}</div><div class="yn q-yn"><button data-v="Yes">Yes</button><button data-v="No">No</button></div>
-    <div class="q-actions"><button class="q-more">Write more</button><button class="btn q-go">Keep playing</button></div>`;
+    <div class="q-actions"><button class="q-more">Write more</button><button class="q-icon q-inv" aria-label="Invite friends">${icon('send')}</button><button class="q-icon q-dc" aria-label="Join the Discord community">${DC_SVG}</button><button class="btn q-go">Keep playing</button></div>`;
   const draw=()=>q.querySelectorAll('.q-stars button').forEach(b=>{ const on=+b.dataset.n<=stars; b.innerHTML=icon('star', on?'#FFC83D':'none'); b.style.color=on?'#FFC83D':'#6a7398'; });
   q.querySelectorAll('.q-stars button').forEach(b=>b.onclick=()=>{ stars=+b.dataset.n; draw(); }); draw();
   q.querySelectorAll('.q-yn button').forEach(b=>b.onclick=()=>{ ans=b.dataset.v; q.querySelectorAll('.q-yn button').forEach(x=>x.classList.toggle('on',x===b)); });
@@ -216,6 +228,7 @@ function openQuick(g, secs){
     S.tests.unshift({game:g.id, kind:'mission', stars:stars||null, tags:[], answer:ans, text:'', pts, at:Date.now()}); addPoints(pts); refreshRailRatings(); return pts; };
   q.querySelector('.q-go').onclick=()=>{ const p=send(); q.remove(); toast(p?`+${p} pts — thanks! Keep exploring`:'Keep exploring'); card.querySelector('iframe')?.focus(); };
   q.querySelector('.q-more').onclick=()=>{ q.remove(); openSheet(g, secs, null, {stars, answer:ans}); };
+  q.querySelector('.q-inv').onclick=()=>invite(g); q.querySelector('.q-dc').onclick=()=>openDiscord(g);
   card.appendChild(q);
 }
 function openLeave(g, secs){
@@ -226,7 +239,26 @@ function openLeave(g, secs){
   box.classList.remove('hidden'); $('#sheet-bg').classList.remove('hidden');
 }
 function closeLeave(){ $('#leave').classList.add('hidden'); $('#sheet-bg').classList.add('hidden'); }
+// ---------- chat while playing: type freely, lines show on the side, one tap hides it all ----------
+const escH = t => String(t).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function chatLine(name, color, text){ if(!play || S.chatOff) return; const log=play.card.querySelector('.chatlog'); if(!log) return;
+  const d=document.createElement('div'); d.innerHTML=`<b style="color:${color}">${escH(name)}</b> ${escH(text)}`; log.appendChild(d);
+  while(log.children.length>4) log.firstChild.remove(); setTimeout(()=>{ d.classList.add('fade'); setTimeout(()=>d.remove(), 700); }, 8000); }
+function setChat(on){ S.chatOff=!on; save(); if(!play) return; const card=play.card;
+  card.querySelector('.chat-tog').classList.toggle('off', !on); if(!on) card.querySelector('.chatlog').innerHTML='';
+  card.querySelector('iframe')?.contentWindow?.postMessage({src:'host', type:'chat-visible', on}, '*'); }
+function toggleChatInput(card){
+  let box=card.querySelector('.chatin'); if(box){ box.remove(); card.querySelector('iframe')?.focus(); return; }
+  box=document.createElement('form'); box.className='chatin';
+  box.innerHTML=`<input maxlength="80" placeholder="Say something…" enterkeyhint="send" autocomplete="off"><button type="submit" class="send" aria-label="Send">${icon('send')}</button><button type="button" class="hide-chat">${S.chatOff?'Show chat':'Hide chat'}</button>`;
+  box.onsubmit=e=>{ e.preventDefault(); const t=box.querySelector('input').value.trim(); if(!t) return;
+    if(S.chatOff) setChat(true); // sending a message means you want to see the chat again
+    chatLine('You', '#FFC83D', t); card.querySelector('iframe')?.contentWindow?.postMessage({src:'host', type:'chat', text:t}, '*'); box.remove(); card.querySelector('iframe')?.focus(); };
+  box.querySelector('.hide-chat').onclick=()=>{ box.remove(); const on=S.chatOff; setChat(on);
+    toast(on ? 'Chat is back on' : 'Chat hidden', 2600); card.querySelector('iframe')?.focus(); };
+  card.appendChild(box); box.querySelector('input').focus(); }
 addEventListener('message', e => { const d=e.data; if(!play||!d||d.src!=='game'||e.source!==play.card.querySelector('iframe')?.contentWindow) return;
+  if(d.type==='chat') chatLine(d.name, d.color||'#8B5CFF', d.text);
   if(d.type==='progress') onProgress(d.n);
   if(d.type==='save'){ S.progress[play.game.id]=d.data; save(); } });
 // rebuild card texts (mission done, continue, community) without losing the scroll position or the running game
@@ -253,7 +285,7 @@ function drawStars(){ $('#r-stars').innerHTML = [1,2,3,4,5].map(n=>`<button data
 function drawTags(){ $('#r-tags').innerHTML = TAGS.map(t=>`<button class="chip ${R.tags.includes(t)?'on':''}">${R.tags.includes(t)?'✓ ':''}${t}</button>`).join('');
   $('#r-tags').querySelectorAll('button').forEach((b,i)=>b.onclick=()=>{ const t=TAGS[i]; R.tags = R.tags.includes(t)?R.tags.filter(x=>x!==t):[...R.tags,t]; drawTags(); }); }
 function closeSheet(){ $('#sheet').classList.add('hidden'); $('#sheet-bg').classList.add('hidden'); R=null; }
-$('#r-close').onclick = closeSheet; $('#sheet-bg').onclick = ()=>{ closeSheet(); closeLeave(); };
+$('#r-close').onclick = closeSheet; $('#sheet-bg').onclick = ()=>{ closeSheet(); closeLeave(); closeDiscord(); };
 $('#l-skip').onclick = closeLeave;
 $('#r-send').onclick = () => {
   if(!R.stars){ toast('Pick 1–5 stars first'); return; }
@@ -360,9 +392,20 @@ function openGame(id){
   s.querySelector('[data-play]')?.addEventListener('click',()=>playFromFeed(id));
   s.querySelector('[data-wait]')?.addEventListener('click',()=>{ S.waitlist = onList?S.waitlist.filter(x=>x!==id):[...S.waitlist,id]; save(); openGame(id); if(!onList) toast('You’ll be invited to the first playtest'); });
   s.querySelector('[data-maker]').onclick=()=>openMaker(g.maker);
-  s.querySelector('[data-join]')?.addEventListener('click',()=>toast('In the real app this opens Discord'));
+  s.querySelector('[data-join]')?.addEventListener('click',()=>openDiscord(g));
   openSub('game');
 }
+
+// ---------- Discord community ----------
+function openDiscord(g){ const d=DISCORD[g.id]||{members:300, online:24}, m=MAKERS[g.maker], box=$('#dc');
+  box.querySelector('.dc-t').textContent=`${g.title} on Discord`;
+  box.querySelector('.dc-n').innerHTML=`<span class="dot"></span>${d.online} online · ${fmt(d.members)} members`;
+  box.querySelector('.dc-who').textContent=`Chat with ${m.name} and other players, share screenshots, and see what's coming in the next build.`;
+  box.querySelector('.dc-join').onclick=()=>{ closeDiscord(); toast('In the real app this opens the Discord invite', 2600); };
+  box.querySelector('.dc-inv').onclick=()=>invite(g);
+  box.classList.remove('hidden'); $('#sheet-bg').classList.remove('hidden'); }
+function closeDiscord(){ $('#dc').classList.add('hidden'); $('#sheet-bg').classList.add('hidden'); }
+$('#dc-close').onclick=closeDiscord;
 
 // ---------- maker page ----------
 function openMaker(key){
@@ -388,4 +431,5 @@ addEventListener('resize', fitPhone); fitPhone();
 // ---------- start ----------
 fillIcons(document);
 buildFeed();
-addEventListener('load',()=>{ const h=location.hash.slice(1), i=Math.max(0,PLAYABLE.findIndex(g=>g.id===h)); feed.style.scrollSnapType='none'; feed.scrollTop=i*feed.clientHeight; feed.style.scrollSnapType=''; activateCard(i); });
+addEventListener('load',()=>{ const [h, via]=location.hash.slice(1).split('/'), i=Math.max(0,PLAYABLE.findIndex(g=>g.id===h));
+  if(via==='invite' && PLAYABLE[i]) setTimeout(()=>toast(`A friend invited you to ${PLAYABLE[i].title} — tap Join to play together`, 4200), 600); feed.style.scrollSnapType='none'; feed.scrollTop=i*feed.clientHeight; feed.style.scrollSnapType=''; activateCard(i); });
