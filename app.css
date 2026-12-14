@@ -390,3 +390,6 @@ img.av{width:40px;height:40px;border-radius:50%;background:#fff;flex:none}
 #splash{inset:-3px}
 body:has(#splash) #welcome{visibility:hidden}
 #splash .sp-shots{inset:-30% -40%}
+/* phone apps don't show scrollbars: hide them everywhere inside the phone */
+.phone *{scrollbar-width:none}
+.phone *::-webkit-scrollbar{display:none}
