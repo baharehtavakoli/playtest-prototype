@@ -393,3 +393,5 @@ body:has(#splash) #welcome{visibility:hidden}
 /* phone apps don't show scrollbars: hide them everywhere inside the phone */
 .phone *{scrollbar-width:none}
 .phone *::-webkit-scrollbar{display:none}
+.sp-build{display:block;margin-top:6px;font-size:11px;opacity:.7}
+.build-tag{text-align:center;color:var(--muted);font-size:12px;margin:14px 0 24px}
