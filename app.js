@@ -28,10 +28,10 @@ const GAMES = [
    reward:'+40 pts · Lantern hat', pts:40, time:'3–6 min', mission:{text:'Find 10 glowing mushrooms', goal:10, mins:5}, community:{unit:'glowcaps found', goal:5000, base:3120}, cont:sv=>`Continue · ${sv.got.length}/30 found`, q:'Did the arrow help you find the glowing mushrooms?',
    seed:{sum:31*4.5, n:31, plays:5200}, rewards:[['Lantern hat','Rate one build'],['Name a mushroom','Top 10 tester']],
    live:{n:58, world:'Golden-hour forest', events:[['Tidebit','is fishing at the pond'],['Juno','found 18 glowcaps'],['Ava','joined the forest'],['Rafi','is resting by the campfire']]}},
-  {id:'lantern', added:Date.parse('2026-12-14'), tip:'Left thumb rides · ride close to a lantern to light it', title:'Lantern Town', maker:'lumen', genres:['Cozy','Open-world'], src:'games/lantern/index.html', cover:'games/lantern/cover.jpg', badge:'PLAYTEST · v0.1', grad:['#ff8a5c','#2b2c55'],
-   reward:'+45 pts · Golden scooter', pts:45, time:'4–8 min', q:'Did the town feel more alive as the evening came on?', mission:{text:'Light 8 lanterns', goal:8, mins:4}, community:{unit:'lanterns lit', goal:8000, base:5210}, cont:sv=>`Continue · ${sv.lit.length}/25 lit`,
+  {id:'lantern', added:Date.parse('2026-12-14'), tip:'Left thumb rides · cross a bridge to reach the next town', title:'Lantern Town', maker:'lumen', genres:['Cozy','Open-world'], src:'games/lantern/index.html?v=3', cover:'games/lantern/cover.jpg?v=3', badge:'PLAYTEST · v0.2', grad:['#ff8a5c','#2b2c55'],
+   reward:'+45 pts · Golden scooter', pts:45, time:'4–8 min', q:'Did the town feel more alive as the evening came on?', mission:{text:'Light 8 lanterns', goal:8, mins:4}, community:{unit:'lanterns lit', goal:8000, base:5210}, cont:sv=>sv.v===2?`Continue · ${sv.lit.length}/48 lit`:'Ride the new towns',
    seed:{sum:22*4.4, n:22, plays:2900}, rewards:[['Golden scooter','Rate one build'],['Your name on a street sign','Top 10 tester']],
-   live:{n:94, world:'Harbour at sunset', events:[['Mira','lit the lighthouse road'],['Rafi','joined the town'],['Juno','lit 12 lanterns'],['Nova','is racing Pip around the square']]}},
+   live:{n:94, world:'the four towns', events:[['Mira','lit all of Blossom Hill'],['Rafi','crossed the bridge to Sunstone'],['Juno','lit 12 lanterns in Frostpine'],['Nova','is racing Pip around the square']]}},
   // Coming soon: fictional games, cover art from Kenney.nl (CC0)
   {id:'saltwind', title:'Saltwind Isles', maker:'tidewater', genres:['Open-world','Adventure'], cover:'img/kenney/pirate-kit.png', soon:true, wait:2140, grad:['#1b6f8a','#0b2a4a'], blurb:'Sail a shared sea of islands with friends. Build a crew, find wrecks, trade at ports.'},
   {id:'starhaven', title:'Starhaven', maker:'ava', genres:['Sci-fi','Building'], cover:'img/kenney/space-kit.png', soon:true, wait:860, grad:['#1a1450','#3b2f63'], blurb:'Build a colony on a cold moon. Every player’s base is part of one big map.'},
@@ -171,7 +171,9 @@ function activateCard(i){
     if(j!==i && slot.firstChild) slot.innerHTML='';
   });
 }
-let scrollT; feed.addEventListener('scroll',()=>{ clearTimeout(scrollT); scrollT=setTimeout(()=>activateCard(currentIndex()),120); });
+let scrollT; feed.addEventListener('scroll',()=>{ clearTimeout(scrollT); scrollT=setTimeout(()=>{ if(!play) activateCard(currentIndex()); },120); });
+// a phone's address bar or a rotation resizes the feed: stay on the same card, and never drop a running game
+addEventListener('resize',()=>{ if(activeIdx>=0 && feed.clientHeight) feed.scrollTo({top:activeIdx*feed.clientHeight, behavior:'instant'}); });
 
 let play = null; // {card, game, start, n}
 // a game sends {type:'ready'} after its first frame; games that don't are treated as ready 1.5 s after the page loads
@@ -548,6 +550,7 @@ function showWelcome(invitedTo){ if(S.welcomed) return; const w=$('#welcome');
 // ---------- start ----------
 fillIcons(document);
 buildFeed();
-addEventListener('load',()=>{ const [h, via]=location.hash.slice(1).split('/'), i=Math.max(0,PLAYABLE.findIndex(g=>g.id===h));
+// start right away: waiting for the page's 'load' event would wait for slow web fonts and pictures too
+(()=>{ const [h, via]=location.hash.slice(1).split('/'), i=Math.max(0,PLAYABLE.findIndex(g=>g.id===h));
   if(via==='invite' && PLAYABLE[i] && S.welcomed) setTimeout(()=>toast(`A friend invited you to ${PLAYABLE[i].title} — tap Join to play together`, 4200), 600);
-  showWelcome(via==='invite' ? PLAYABLE[i] : null); feed.style.scrollSnapType='none'; feed.scrollTop=i*feed.clientHeight; feed.style.scrollSnapType=''; activateCard(i); });
+  showWelcome(via==='invite' ? PLAYABLE[i] : null); feed.style.scrollSnapType='none'; feed.scrollTop=i*feed.clientHeight; feed.style.scrollSnapType=''; activateCard(i); })();
