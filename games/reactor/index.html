@@ -7,7 +7,7 @@
 <meta name="description" content="One small robot, six moody pumps, 90 seconds. Keep the engine room alive.">
 <link rel="icon" href="data:,">
 <title>Reactor Shift</title>
-<link rel="stylesheet" href="./style.css?v=1">
+<link rel="stylesheet" href="./style.css?v=2">
 <script type="importmap">{"imports":{"three":"./lib/three.module.min.js","three/addons/":"./lib/"}}</script>
 <script>
 // Storic can say "play" before the game has loaded: remember it
@@ -21,7 +21,7 @@ if(parent!==window)document.documentElement.classList.add('hosted');
 <header class="hud">
   <div class="dial" id="hud-time"><small>SHIFT</small><strong id="h-time">1:30</strong></div>
   <div class="dial dial--score"><small>SCORE</small><strong id="h-score">0</strong><span id="h-combo" class="combo"></span></div>
-  <div class="dial"><small>BOOMS</small><div class="lives" id="h-lives"></div></div>
+  <div class="dial dial--booms"><small>BOOMS</small><div class="lives" id="h-lives"></div></div>
 </header>
 <button class="mute" id="btn-mute" aria-label="Sound on or off">
   <svg class="icon on" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16.500 8.500a5 5 0 0 1 0 7M19 6a8.500 8.500 0 0 1 0 12"/></svg>
@@ -57,6 +57,6 @@ if(parent!==window)document.documentElement.classList.add('hosted');
   </div>
 </section>
 <div class="boot" id="boot"><span></span>Warming up the engine room…</div>
-<script type="module" src="./main.js?v=1"></script>
+<script type="module" src="./main.js?v=2"></script>
 </body>
 </html>

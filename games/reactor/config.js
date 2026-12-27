@@ -13,7 +13,7 @@ export const CONFIG = {
   // How often a new problem appears (seconds). Starts slow, ends fast.
   // (Tuned with a simulated player: fast players finish clean, average
   //  players survive with 1–2 booms, slow players lose the station ~80s.)
-  spawnEvery: { start: 3.5, end: 1.15 },
+  spawnEvery: { start: 3.5, end: 1.24 },
   firstTroubleAt: 0.3, // seconds after start: action right away
   idleSpawnDelay: 0.6, // if no pump has a problem, the next one comes this fast
 
@@ -25,7 +25,9 @@ export const CONFIG = {
 
   // Tool gestures
   coolHoldSeconds: 1, // hold COOL this long
-  fixTaps: 4, // tap FIX this many times
+  ventTurn: 270, // degrees to turn the VENT wheel
+  fixSwing: 300, // degrees to swing the FIX wrench, left and right added up
+  fixClicks: 4, // clicks heard on the way (a plain tap counts as one)
   noTargetLockout: 0.5, // seconds the buttons rest after pressing one nobody needs
 
   // Points
@@ -39,17 +41,17 @@ export const TROUBLES = {
   heat: {
     label: 'Overheating',
     tool: 'cool',
-    hint: 'Press COOL, then hold to spray',
+    hint: 'Press COOL and hold to spray',
   },
   pressure: {
     label: 'Pressure spike',
     tool: 'vent',
-    hint: 'Press VENT, then drag the lever up',
+    hint: 'Press VENT and turn the wheel',
   },
   clog: {
     label: 'Clogged',
     tool: 'fix',
-    hint: 'Press FIX, then tap to tighten 4 bolts',
+    hint: 'Press FIX and swing the wrench',
   },
 };
 
