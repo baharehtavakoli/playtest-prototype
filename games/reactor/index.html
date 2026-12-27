@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#0d1319">
+<meta name="description" content="One small robot, six moody pumps, 90 seconds. Keep the engine room alive.">
+<link rel="icon" href="data:,">
+<title>Reactor Shift</title>
+<link rel="stylesheet" href="./style.css?v=1">
+<script type="importmap">{"imports":{"three":"./lib/three.module.min.js","three/addons/":"./lib/"}}</script>
+<script>
+// Storic can say "play" before the game has loaded: remember it
+window.hostPlay=null;
+addEventListener('message',e=>{if(e.source===parent&&parent!==window&&e.data&&e.data.src==='host'&&e.data.type==='play'){window.hostPlay=e.data;dispatchEvent(new Event('hostplay'))}});
+if(parent!==window)document.documentElement.classList.add('hosted');
+</script>
+</head>
+<body>
+<main id="stage"></main>
+<header class="hud">
+  <div class="dial" id="hud-time"><small>SHIFT</small><strong id="h-time">1:30</strong></div>
+  <div class="dial dial--score"><small>SCORE</small><strong id="h-score">0</strong><span id="h-combo" class="combo"></span></div>
+  <div class="dial"><small>BOOMS</small><div class="lives" id="h-lives"></div></div>
+</header>
+<button class="mute" id="btn-mute" aria-label="Sound on or off">
+  <svg class="icon on" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16.500 8.500a5 5 0 0 1 0 7M19 6a8.500 8.500 0 0 1 0 12"/></svg>
+  <svg class="icon off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="M17 9l5 6M22 9l-5 6"/></svg>
+</button>
+<div class="vignette" id="vignette"></div>
+<section class="tray" id="tray">
+  <div class="toasts" id="toasts" aria-live="polite"></div>
+  <div class="gesture" id="gesture" hidden></div>
+  <div class="tools" id="tools"></div>
+</section>
+<section class="screen" id="screen-start" hidden>
+  <div class="card">
+    <p class="eyebrow">Night shift in orbit</p>
+    <h1>Reactor Shift</h1>
+    <p class="lead">One small robot, six moody pumps, 90 seconds. Each pump shows the button it needs.</p>
+    <ul class="howto" id="howto"></ul>
+    <button class="btn-primary" id="btn-start">Start tonight's shift</button>
+    <button class="btn-secondary" id="btn-practice">Practice shift</button>
+    <p class="fineprint">Three explosions end the shift. Everyone gets the same shift each night.</p>
+  </div>
+</section>
+<section class="screen" id="screen-over" hidden>
+  <div class="card">
+    <p class="eyebrow" id="over-title">Shift complete</p>
+    <h1 id="over-rank"></h1>
+    <img class="result-card" id="over-card" alt="">
+    <dl class="stats" id="over-stats"></dl>
+    <p class="best" id="over-best"></p>
+    <button class="btn-primary" id="btn-again">Play again</button>
+    <div class="share-row"><button class="btn-secondary" id="btn-share">Share result</button><button class="btn-secondary" id="btn-image">Save image</button></div>
+    <p class="share-note" id="share-note" aria-live="polite"></p>
+  </div>
+</section>
+<div class="boot" id="boot"><span></span>Warming up the engine room…</div>
+<script type="module" src="./main.js?v=1"></script>
+</body>
+</html>

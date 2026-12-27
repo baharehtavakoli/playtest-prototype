@@ -20,6 +20,10 @@ const PEOPLE = ['Nova','Mira','Tidebit','PixelOwl','Juno','Rafi','Sam','Lee','Av
 const pname = p => p==='PixelOwl' ? 'Pixel Owl' : p;
 
 const GAMES = [
+  {id:'reactor', added:Date.parse('2026-12-27'), tip:'Every pump shows the button it needs · three explosions end the shift', title:'Reactor Shift', maker:'lumen', genres:['Arcade','Sci-fi'], src:'games/reactor/index.html?v=1', cover:'games/reactor/cover.jpg?v=1', badge:'PLAYTEST · v0.1', grad:['#17494c','#f0902c'],
+   reward:'+40 pts · Brass wrench', pts:40, time:'2 min', q:'Did you always know which button to press?', mission:{text:'Save 10 pumps', goal:10, mins:2, atEnd:true}, community:{unit:'pumps saved', goal:10000, base:3480}, cont:sv=>`Play again · best ${(sv.best||0).toLocaleString('en-US')}`,
+   seed:{sum:9*4.5, n:9, plays:640}, rewards:[['Brass wrench','Rate one build'],['Name the robot','Top 10 tester']],
+   live:{n:41, world:'the engine room', events:[['Juno','saved 14 pumps in a row'],['Rafi','blew up the back row'],['Mira','finished a flawless shift'],['Nova','is waving at the cat']]}},
   {id:'glide', added:Date.parse('2026-12-01'), tip:'Drag anywhere to steer · fly through the glowing rings', title:'Skyward Glide', maker:'lumen', genres:['Open-world','Adventure'], src:'games/glide/index.html', cover:'games/glide/cover.jpg', badge:'PLAYTEST · v0.4', grad:['#3d9bff','#ffd9a8'],
    reward:'+50 pts · Golden Glider skin', pts:50, time:'3–5 min', mission:{text:'Fly through 8 rings', goal:8, mins:4}, community:{unit:'rings flown', goal:20000, base:13460}, cont:sv=>`Continue · ring ${sv.target+1}`, q:'Did the sparkling air (thermals) feel easy to find and use?',
    seed:{sum:46*4.6, n:46, plays:12400}, rewards:[['Golden Glider skin','Rate one build'],['Early access to v0.5','3 helpful reviews'],['Your name in the credits','Top 20 tester']],
@@ -60,7 +64,7 @@ const fmt = n => n>=1000 ? (n/1000).toFixed(1).replace('.0','')+'k' : String(n);
 function toast(msg, ms=2200){ const t=$('#toast'); t.textContent=msg; t.classList.remove('hidden'); clearTimeout(toast.h); toast.h=setTimeout(()=>t.classList.add('hidden'),ms); }
 // Discord logo (Simple Icons, CC0): the community of each game lives on its Discord server
 const DC_SVG = '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M20.317 4.37a19.791 19.791 0 0 0-4.885-1.515.074.074 0 0 0-.079.037c-.21.375-.444.864-.608 1.25a18.27 18.27 0 0 0-5.487 0 12.64 12.64 0 0 0-.617-1.25.077.077 0 0 0-.079-.037A19.736 19.736 0 0 0 3.677 4.37a.07.07 0 0 0-.032.027C.533 9.046-.32 13.58.099 18.057a.082.082 0 0 0 .031.057 19.9 19.9 0 0 0 5.993 3.03.078.078 0 0 0 .084-.028 14.09 14.09 0 0 0 1.226-1.994.076.076 0 0 0-.041-.106 13.107 13.107 0 0 1-1.872-.892.077.077 0 0 1-.008-.128 10.2 10.2 0 0 0 .372-.292.074.074 0 0 1 .077-.01c3.928 1.793 8.18 1.793 12.062 0a.074.074 0 0 1 .078.01c.12.098.246.198.373.292a.077.077 0 0 1-.006.127 12.299 12.299 0 0 1-1.873.892.077.077 0 0 0-.041.107c.36.698.772 1.362 1.225 1.993a.076.076 0 0 0 .084.028 19.839 19.839 0 0 0 6.002-3.03.077.077 0 0 0 .032-.054c.5-5.177-.838-9.674-3.549-13.66a.061.061 0 0 0-.031-.03zM8.02 15.33c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.956-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.956 2.418-2.157 2.418zm7.975 0c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.955-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.946 2.418-2.157 2.418z"/></svg>';
-const DISCORD = {glide:{members:1840, online:212}, mossbound:{members:760, online:64}, lantern:{members:1120, online:131}};
+const DISCORD = {reactor:{members:310, online:37}, glide:{members:1840, online:212}, mossbound:{members:760, online:64}, lantern:{members:1120, online:131}};
 // invite a friend: the link opens the same game in the feed
 function invite(g){ const url=location.href.split('#')[0]+'#'+g.id+'/invite', text=`Come play ${g.title} with me on Storic!`;
   if(navigator.share) navigator.share({title:g.title, text, url}).catch(()=>{}); else { navigator.clipboard?.writeText(text+' '+url); toast('Invite link copied — send it to a friend'); } }
@@ -208,11 +212,11 @@ function startPlaying(card){
 }
 function stopPlaying(){
   if(!play) return;
-  const {card} = play; play=null;
+  const {card} = play; if(play.endT){ clearTimeout(play.endT); play.pending=true; } if(play.pending){ rewardMission(play.game, Math.round((Date.now()-play.start)/1000)); toast(`Mission complete! +${play.game.pts} pts`); } play=null;
   card.classList.remove('playing'); feed.classList.remove('locked'); $('#s-feed').classList.remove('playing');
   card.querySelector('.playbar')?.remove(); card.querySelector('.quick')?.remove(); card.querySelector('.celebrate')?.remove();
   card.querySelector('.chatlog')?.remove(); card.querySelector('.chatin')?.remove(); card.querySelector('.loading')?.remove();
-  card.querySelector('iframe')?.contentWindow?.postMessage({src:'host', type:'sound', on:false}, '*');
+  card.querySelector('iframe')?.contentWindow?.postMessage({src:'host', type:'sound', on:false}, '*'); card.querySelector('iframe')?.contentWindow?.postMessage({src:'host', type:'stop'}, '*');
   const f=card.querySelector('iframe'); if(f) f.style.pointerEvents='none';
   buildFeedKeep();
 }
@@ -227,11 +231,12 @@ function onProgress(n){
   if(d){ S.community[g.id]=(S.community[g.id]||0)+d; save(); }
   if(S.missions[g.id]) return;
   const k=Math.min(n, g.mission.goal); play.card.querySelector('.mn').textContent=`${k}/${g.mission.goal}`; play.card.querySelector('.mfill').style.width=(k/g.mission.goal*100)+'%';
-  if(n >= g.mission.goal) completeMission();
+  if(n >= g.mission.goal){ if(g.mission.atEnd) play.pending=true; else completeMission(); } // fast games: no cards over the buttons until the round ends
 }
+function rewardMission(g, secs){ S.missions[g.id]={at:Date.now(), secs}; addPoints(g.pts); }
 function completeMission(){
   const g=play.game, card=play.card, secs=Math.round((Date.now()-play.start)/1000);
-  S.missions[g.id]={at:Date.now(), secs}; addPoints(g.pts);
+  rewardMission(g, secs);
   card.querySelector('.mbar').classList.add('done'); card.querySelector('.mrow span').textContent='✓ Mission done · free play'; card.querySelector('.mn').textContent='';
   const c=document.createElement('div'); c.className='celebrate';
   c.innerHTML = Array.from({length:42},(_,i)=>`<i style="left:${Math.random()*100}%;background:${['#FFC83D','#3DF5C4','#FF5C8A','#8B5CFF','#fff'][i%5]};animation-delay:${Math.random()*.4}s;transform:rotate(${Math.random()*360}deg)"></i>`).join('')
@@ -286,6 +291,8 @@ function toggleChatInput(card){
 addEventListener('message', e => { const d=e.data; if(!play||!d||d.src!=='game'||e.source!==play.card.querySelector('iframe')?.contentWindow) return;
   if(d.type==='chat') chatLine(d.name, d.color||'#8B5CFF', d.text);
   if(d.type==='progress') onProgress(d.n);
+  if(d.type==='start' && play.endT){ clearTimeout(play.endT); play.endT=0; play.pending=true; } // a quick 'Play again': wait for the next round's end
+  if(d.type==='gameover' && play.pending){ play.pending=false; const me=play; me.endT=setTimeout(()=>{ me.endT=0; if(play===me) completeMission(); }, 2600); }
   if(d.type==='save'){ S.progress[play.game.id]=d.data; save(); } });
 // rebuild card texts (mission done, continue, community) without losing the scroll position or the running game
 function buildFeedKeep(){ feed.querySelectorAll('.card').forEach(card=>{ const g=LIST[+card.dataset.i];
