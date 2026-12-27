@@ -2,9 +2,9 @@
 import * as T from 'three';
 import {social} from '../_kit/social.js';
 import {sound} from '../_kit/sound.js';
-import {TAU,U,LAMPS,NOISE} from './build.js?v=3';
-import {TOWNS,BRIDGES,buildWorld,ground,free,hit,townAt,network} from './world.js?v=3';
-import {makeRider,Crowd} from './actors.js?v=3';
+import {TAU,U,LAMPS,NOISE} from './build.js?v=4';
+import {TOWNS,BRIDGES,lane,buildWorld,ground,free,hit,townAt,network} from './world.js?v=4';
+import {makeRider,Crowd} from './actors.js?v=4';
 
 const sfx=sound({root:65,scale:[0,2,4,7,9],tempo:.75,air:'waves',pad:[0,4,7,9]});
 const $=id=>document.getElementById(id), clamp=T.MathUtils.clamp, damp=T.MathUtils.damp, pickL=a=>a[Math.floor(Math.random()*a.length)];
@@ -16,11 +16,11 @@ let renderer;
 try{ renderer=new T.WebGLRenderer({antialias:true,powerPreference:'high-performance'}); }
 catch(error){ $('info').textContent='This browser needs WebGL 2 to open Lantern Town.'; throw error; }
 const scene=new T.Scene(), camera=new T.PerspectiveCamera(58,1,.15,620);
-let dpr=Math.min(devicePixelRatio,phone?1.6:1.75); renderer.setPixelRatio(dpr);
-renderer.shadowMap.enabled=true; renderer.shadowMap.type=T.PCFSoftShadowMap; renderer.shadowMap.autoUpdate=false; renderer.toneMapping=T.NeutralToneMapping; renderer.toneMappingExposure=1.12; $('world').append(renderer.domElement);
+let dpr=Math.min(devicePixelRatio,1.5); renderer.setPixelRatio(dpr);
+renderer.shadowMap.enabled=true; renderer.shadowMap.type=T.PCFShadowMap; renderer.shadowMap.autoUpdate=false; renderer.toneMapping=T.NeutralToneMapping; renderer.toneMappingExposure=1.12; $('world').append(renderer.domElement);
 scene.fog=new T.Fog(0xffd6ae,55,330);
-const hemi=new T.HemisphereLight(0xffffff,0x88aa99,1.7), sun=new T.DirectionalLight(0xffd9a0,3), SH=34; scene.add(hemi,sun,sun.target);
-sun.castShadow=true; sun.shadow.mapSize.set(phone?1024:2048,phone?1024:2048); Object.assign(sun.shadow.camera,{left:-SH,right:SH,top:SH,bottom:-SH,near:1,far:150}); sun.shadow.normalBias=.07; sun.shadow.bias=-.0004;
+const hemi=new T.HemisphereLight(0xffffff,0x88aa99,1.7), sun=new T.DirectionalLight(0xffd9a0,3), SH=76; scene.add(hemi,sun,sun.target);
+sun.castShadow=true; sun.shadow.mapSize.set(2048,2048); Object.assign(sun.shadow.camera,{left:-SH,right:SH,top:SH,bottom:-SH,near:10,far:230}); sun.shadow.normalBias=.1; sun.shadow.bias=-.0004;
 const own=new T.PointLight(0xffb45a,0,15,1.6); scene.add(own);
 const C=h=>new T.Color(h), DIR=new T.Vector3(-.62,.42,-.66).normalize();
 const look={top:C('#3d74c0'),mid:C('#ffb38a'),hor:C('#ffd6ae'),sun:C('#ffd9a0'),hemi:C('#ffe8d8'),gnd:C('#8fae9a'),nTop:C('#0b1238'),nMid:C('#54407e'),nHor:C('#8a5a80')};
@@ -106,10 +106,17 @@ const soc=social(camera,{range:17,headY:3.1,nobody:'No one is close — ride up 
  answers:[[/race|مسابقه/i,['You\'re on! 🏁','Ha, try to keep up!']],[/lantern|light|lamp|چراغ|فانوس/i,['Follow the arrow at the top ⬆️','Every town has 12 of them 🏮']],[/town|city|bridge|شهر|پل/i,['Three bridges leave the harbour 🌉','Frostpine is my favourite ❄️']],[/thank|merci|مرسی|ممنون/i,['Anytime 💜','😊']],[/nice|cute|scooter|قشنگ|عالی/i,['Thanks! Yours is cuter 😄','🛵💨']]], replies:['😄','Beep beep! 🛵','Haha yes!','👍']});
 riders.forEach(r=>r.sp=soc.add(r.name,r.col,r.o.root,3.1)); soc.setMe(me.root,3.1); window.__soc=soc;
 
+// ---------- soft shadows that travel with everyone ----------
+const BL=60, blobM=new T.InstancedMesh(new T.PlaneGeometry(1,1).rotateX(-Math.PI/2),new T.MeshBasicMaterial({map:glowTex,color:'#1d1a35',transparent:true,opacity:.62,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2}),BL), bo=new T.Object3D(), bn=new T.Vector3(), bq=new T.Quaternion(), UPV=new T.Vector3(0,1,0);
+blobM.frustumCulled=false; blobM.renderOrder=4; scene.add(blobM);
+function blobs(){ let n=0; const put=(x,z,ry,w,l)=>{ if(n>=BL||Math.hypot(x-camera.position.x,z-camera.position.z)>55) return; const y=ground(x,z), e=.7; bn.set(ground(x-e,z)-ground(x+e,z),2*e,ground(x,z-e)-ground(x,z+e)).normalize(); bo.position.set(x+.12,y+.07,z+.13); bo.quaternion.setFromUnitVectors(UPV,bn).multiply(bq.setFromAxisAngle(UPV,ry)); bo.scale.set(w,1,l); bo.updateMatrix(); blobM.setMatrixAt(n++,bo.matrix); };
+  if(state==='running') put(pos.x,pos.z,heading,2.3,4); for(const r of riders) put(r.x,r.z,r.face,2.3,4); for(const p of crowd.people) if(p.l.lit) put(p.x,p.z,0,1.7,1.7); for(const q of crowd.pets) for(const p of q.list) put(p.x,p.z,p.ry,q.t.id==='sun'?2.4:1.3,q.t.id==='sun'?3.4:1.5);
+  blobM.count=n; blobM.instanceMatrix.needsUpdate=true; }
+
 // ---------- game state ----------
 const HOME=[0,44.5], keys=new Set(), joy=$('joy'), nub=$('nub'), pos=new T.Vector3(HOME[0],ground(...HOME),HOME[1]), aim=new T.Vector3(), off=new T.Vector3(), proj=new T.Vector3();
 let driveId=null,lookId=null,startX,startY,lastX,lastY,stickX=0,stickY=0,orbit=0,pitch=.27,camLen=9;
-let state='intro',score=0,count=0,elapsed=0,heading=Math.PI,speed=0,lean=0,turnS=0,now=0,festival=0,lastBurst=0,session=0,town=null,toastT=0,dusk=0,tiltX=0,show=null,ready=false;
+let state='intro',score=0,count=0,elapsed=0,heading=Math.PI,speed=0,lean=0,turnS=0,free0=0,view=Math.PI,now=0,festival=0,lastBurst=0,session=0,town=null,toastT=0,dusk=0,tiltX=0,show=null,ready=false;
 const litIn=t=>t.lamps.reduce((n,l)=>n+l.lit,0), left=()=>lamps.length-count;
 const saveNow=()=>report('save',{data:{v:2,lit:lamps.filter(l=>l.lit).map(l=>l.i),score,x:pos.x,z:pos.z,heading}});
 function release(){ keys.clear(); driveId=lookId=null; stickX=stickY=0; joy.hidden=true; }
@@ -121,6 +128,7 @@ function start(save){
   release(); state='running'; score=count=elapsed=festival=speed=lean=orbit=session=0; heading=Math.PI; pitch=.27; parts.length=0; town=null; show=null; pos.set(HOME[0],ground(...HOME),HOME[1]);
   lamps.forEach(l=>{ l.lit=false; l.age=0; U.lit.value[l.i]=0; });
   if(save){ save.lit.forEach(i=>lamps[i]&&!lamps[i].lit&&light(lamps[i],true)); score=save.score||count*100; if(save.x!=null&&free(save.x,save.z)){ pos.set(save.x,ground(save.x,save.z),save.z); heading=save.heading||0; } }
+  view=heading;
   $('hud').hidden=false; $('panel').hidden=true; hud(); report('start'); report('score',{score}); report('progress',{n:0});
 }
 setInterval(()=>{ if(state==='running') saveNow(); },5000);
@@ -137,7 +145,7 @@ function guide(){
   let best=null,bd=1e9; const here=townAt(pos.x,pos.z), bridgeCost=l=>l.town===here?0:(l.town===TOWNS[0]||here===TOWNS[0]?400:800);
   for(const l of lamps) if(!l.lit){ const d=Math.hypot(l.x-pos.x,l.z-pos.z)+bridgeCost(l); if(d<bd){ bd=d; best=l; } } if(!best) return;
   let tx=best.x,tz=best.z,label=''; if(best.town!==here){ const b=BRIDGES.find(b=>b.town===(here===TOWNS[0]?best.town:here)), out=here===TOWNS[0], a=pos.x*b.ux+pos.z*b.uz, lat=Math.abs(pos.x*b.uz-pos.z*b.ux), r=(out?a>b.r0-4:a<b.r1+4)&&lat<5?(out?b.r1+8:b.r0-8):(out?b.r0:b.r1); tx=b.ux*r; tz=b.uz*r; label=out?best.town.name:'Lantern Harbour'; }
-  $('arrow').style.transform='rotate('+(heading+orbit-Math.atan2(tx-pos.x,tz-pos.z))+'rad)'; $('distance').textContent=(label?label+' · ':'')+Math.ceil(Math.hypot(tx-pos.x,tz-pos.z))+' m';
+  $('arrow').style.transform='rotate('+(view+orbit-Math.atan2(tx-pos.x,tz-pos.z))+'rad)'; $('distance').textContent=(label?label+' · ':'')+Math.ceil(Math.hypot(tx-pos.x,tz-pos.z))+' m';
 }
 
 // ---------- controls ----------
@@ -153,11 +161,15 @@ addEventListener('keydown',e=>{ if(state==='running'&&okKeys.has(e.code)){ e.pre
 const key=(...c)=>+c.some(k=>keys.has(k));
 
 function drive(dt){
-  const th=clamp(stickY+key('ArrowUp','KeyW')-key('ArrowDown','KeyS'),-1,1), tn=clamp(stickX+key('ArrowRight','KeyD')-key('ArrowLeft','KeyA'),-1,1);
+  const th=clamp(stickY+key('ArrowUp','KeyW')-key('ArrowDown','KeyS'),-1,1), raw=clamp(stickX+key('ArrowRight','KeyD')-key('ArrowLeft','KeyA'),-1,1);
   // sideways on the stick alone still rolls forward, so one thumb is enough
-  const go=Math.abs(tn)>.5&&Math.abs(th)<.3&&driveId!==null?.45:th, brake=key('Space')||go*speed<-.2;
+  const tn=Math.sign(raw)*Math.pow(Math.abs(raw),1.5), go=Math.abs(tn)>.5&&Math.abs(th)<.3&&driveId!==null?.45:th, brake=key('Space')||go*speed<-.2;
   if(brake&&Math.abs(speed)>4&&Math.random()<.4) burst(pos.x,pos.y+.2,pos.z,2,.9,'#8a7a62',.5);
-  speed=damp(speed,key('Space')?0:go*(go<0?4:13.5),brake?6:1.9,dt); turnS=damp(turnS,tn,9,dt); heading-=turnS*(speed<-.2?-1:1)*(1.25+Math.min(6,Math.abs(speed))*.13)*dt*(Math.abs(speed)>9?.86:1); lean=damp(lean,turnS*Math.min(Math.abs(speed)*.04,.36),8,dt);
+  // steering eases in and gets calmer with speed; tight corners slow the scooter a little
+  speed=damp(speed,key('Space')?0:go*(go<0?4:11.5*(1-Math.abs(turnS)*.28)),brake?6:1.9,dt); turnS=damp(turnS,tn,tn?4.5:12,dt); heading-=turnS*(speed<-.2?-1:1)*Math.max(1.05,1.9-Math.abs(speed)*.075)*dt;
+  // hands off the bars: the scooter settles into the street and follows its bend
+  free0=Math.abs(tn)<.12?free0+dt:0;
+  if(speed>2){ const l=lane(pos.x,pos.z,heading); if(l) heading+=l.bend*speed*dt*(1-Math.min(1,Math.abs(turnS)))+(l.diff-clamp(l.off*.16,-.3,.3))*(1-Math.exp(-2.4*clamp((free0-.12)*2.5,0,1)*dt)); } lean=damp(lean,turnS*Math.min(Math.abs(speed)*.04,.36),8,dt);
   const x=pos.x+Math.sin(heading)*speed*dt, z=pos.z+Math.cos(heading)*speed*dt; if(free(x,z)){ pos.x=x; pos.z=z; } else if(free(x,pos.z)){ pos.x=x; speed*=1-1.5*dt; } else if(free(pos.x,z)){ pos.z=z; speed*=1-1.5*dt; } else speed*=.65;
   const y=ground(pos.x,pos.z), f=ground(pos.x+Math.sin(heading)*.8,pos.z+Math.cos(heading)*.8), b=ground(pos.x-Math.sin(heading)*.8,pos.z-Math.cos(heading)*.8); pos.y=damp(pos.y,y,18,dt); tiltX=damp(tiltX,-Math.atan2(f-b,1.6),9,dt);
   for(const l of lamps) if(!l.lit&&Math.hypot(pos.x-l.x,pos.z-l.z)<3.3) collect(l);
@@ -166,7 +178,9 @@ function drive(dt){
 }
 function follow(dt){
   if(lookId===null&&Math.abs(speed)>.5) orbit=damp(Math.atan2(Math.sin(orbit),Math.cos(orbit)),0,1.5,dt);
-  const a=heading+orbit, want=8.6+Math.abs(speed)*.12; aim.copy(pos); aim.y+=2.25; off.set(-Math.sin(a)*Math.cos(pitch),Math.sin(pitch),-Math.cos(a)*Math.cos(pitch)); let len=want;
+  // the camera swings round a moment after the scooter, so small corrections do not shake the whole view
+  view+=Math.atan2(Math.sin(heading-view),Math.cos(heading-view))*(1-Math.exp(-dt*3.6));
+  const a=view+orbit, want=8.6+Math.abs(speed)*.12; aim.copy(pos); aim.y+=2.25; off.set(-Math.sin(a)*Math.cos(pitch),Math.sin(pitch),-Math.cos(a)*Math.cos(pitch)); let len=want;
   for(let t=.6;t<=want;t+=.3){ const x=aim.x+off.x*t,y=aim.y+off.y*t,z=aim.z+off.z*t; if(y<ground(x,z)+.5||hit(x,z,.35,y)){ len=Math.max(2.4,t-.5); break; } }
   camLen=len<camLen?damp(camLen,len,16,dt):damp(camLen,len,2.5,dt); camera.position.copy(aim).addScaledVector(off,camLen); camera.position.y=Math.max(camera.position.y,ground(camera.position.x,camera.position.z)+.5); aim.x+=Math.sin(a)*2; aim.z+=Math.cos(a)*2; camera.lookAt(aim);
 }
@@ -207,7 +221,7 @@ function resize(){ camera.aspect=innerWidth/innerHeight; camera.fov=camera.aspec
 resize(); addEventListener('resize',resize);
 
 // ---------- loop ----------
-let last=performance.now(), slow=0, frames=0, tock=false; const right=new T.Vector3(), upv=new T.Vector3(), sp0=new T.Vector3();
+let last=performance.now(), slow=0, frames=0, tock=false, shadeTown=null;
 function loop(t){
   const real=(t-last)/1000, dt=Math.min(.05,Math.max(0,real)); last=t; if(document.hidden&&!window.__force) return; now+=dt; U.time.value=now;
   // phones that struggle get a slightly softer picture instead of a slower game
@@ -221,17 +235,18 @@ function loop(t){
   if(window.__cam) window.__cam(camera,pos);
   const focus=state==='running'?pos:state==='intro'?aim.set(0,8,0):town||TOWNS[0]; atmosphere(dt,window.__cam?(window.__focus||pos):focus,!ready);
   moveRiders(dt); animate(dt); crowd.update(now,state==='intro'?TOWNS[0]:window.__focus||pos); updateSparks(dt); labels(); soc.update(dt,state==='running');
-  // the shadow map moves in whole texels, so edges do not crawl while riding
-  const f=window.__focus||focus, tx=2*SH/sun.shadow.mapSize.x; sp0.set(f.x,f.y||0,f.z); if(state==='running'&&!window.__cam){ sp0.x+=Math.sin(heading+orbit)*14; sp0.z+=Math.cos(heading+orbit)*14; } right.set(DIR.z,0,-DIR.x).normalize(); upv.crossVectors(DIR,right); const a=Math.round(sp0.dot(right)/tx)*tx-sp0.dot(right), b=Math.round(sp0.dot(upv)/tx)*tx-sp0.dot(upv); sp0.addScaledVector(right,a).addScaledVector(upv,b); sun.target.position.copy(sp0); sun.position.copy(sp0).addScaledVector(DIR,75);
-  // far grass is too small to see, and shadows move slowly enough to redraw every second frame
-  if((tock=!tock)||!ready){ renderer.shadowMap.needsUpdate=true; for(const m of movers.tufts){ const c=m.geometry.boundingSphere.center; m.visible=Math.hypot(c.x-camera.position.x,c.z-camera.position.z)<85; } }
+  // the sun stands still, so a town's shadows are drawn once on arrival and kept; people and scooters carry their own soft ones
+  const st=townAt((window.__focus||focus).x,(window.__focus||focus).z); if(st!==shadeTown){ shadeTown=st; const y=ground(st.x,st.z)*.5; sun.target.position.set(st.x,y,st.z); sun.position.copy(sun.target.position).addScaledVector(DIR,110); renderer.shadowMap.needsUpdate=true; }
+  blobs();
+  // far grass is too small to see
+  if((tock=!tock)||!ready){ for(const m of movers.tufts){ const c=m.geometry.boundingSphere.center; m.visible=Math.hypot(c.x-camera.position.x,c.z-camera.position.z)<85; } }
   sky.position.copy(camera.position); sea.position.x=camera.position.x; sea.position.z=camera.position.z; renderer.render(scene,camera);
   if(!ready){ ready=true; report('ready'); }
 }
 document.addEventListener('visibilitychange',()=>{ last=performance.now(); release(); });
 $('info').textContent=phone?'Four towns, three bridges. Steer with one thumb and ride close to a lantern to light it.':'Four towns, three bridges. Drive with WASD or the arrow keys and ride close to a lantern to light it.';
 $('start').disabled=false; if(window.pendingPlayFlag&&window.pendingPlayFlag()) start(window.hostSave);
-window.__g={get state(){return state},get heading(){return heading},set heading(v){heading=v},pos,lamps,towns:TOWNS,ground,free,renderer,riders,collect,world,start,get speed(){return speed},get count(){return count}};
+window.__g={scene,sun,get state(){return state},get heading(){return heading},set heading(v){heading=view=v},pos,lamps,towns:TOWNS,ground,free,renderer,riders,collect,world,start,get speed(){return speed},get count(){return count}};
 // shaders are prepared in the background, so the feed around the game never freezes while it loads
 const go=()=>{ last=performance.now(); renderer.setAnimationLoop(loop); };
 camera.position.set(30,26,54); camera.lookAt(0,6,0); atmosphere(0,TOWNS[0],true); renderer.compileAsync(scene,camera).then(go,go);

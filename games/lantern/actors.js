@@ -1,6 +1,6 @@
 // People, scooters and animals of Lantern Town.
 import * as T from 'three';
-import {TAU,box,cyl,ball,dome,pill,ring,lathe,lump,mat,Builder,clay} from './build.js?v=3';
+import {TAU,box,cyl,ball,dome,pill,ring,lathe,lump,mat,Builder,clay} from './build.js?v=4';
 const H=Math.PI/2;
 
 function face(p,y,z,s=1){ // eyes, cheeks, smile on a head of radius .46 at height y
@@ -29,14 +29,14 @@ export function makeRider(col,i=0,you=false){
   for(const k of [-1,1]){ p(pill(.105,.34),jacket,k*.36,1.6,-.12,{r:[H*.72,0,k*.12]}); p(pill(.095,.26),jacket,k*.41,1.5,.24,{r:[H*.96,0,0]}); p(ball(8),cream,k*.42,1.52,.46,{s:.115}); }
   p(box(.52,.56,.28,.12),['#d9914f','#7a5aa8','#4f8f88'][i%3],0,1.5,-.72,{shade:.18}); p(box(.36,.24,.1,.05),['#b8743c','#5f4590','#3b726c'][i%3],0,1.38,-.89); p(cyl(.12,.12,.6,12),'#f3e2bd',0,1.86,-.7,{r:[0,0,H]}); for(const k of [-1,1]) p(cyl(.125,.125,.05,12),'#c9584a',k*.18,1.86,-.7,{r:[0,0,H]});
   p(ring(.23,.095,16),you?'#ffd25e':'#ff9f7a',0,1.88,-.3,{r:[H,0,0]});
-  const body=new T.Mesh(b.geo(),clay); body.castShadow=body.receiveShadow=true; tilt.add(body);
+  const body=new T.Mesh(b.geo(),clay); body.receiveShadow=true; tilt.add(body);
   const hb=new Builder(), q=hb.at(); q(ball(20),skin,0,0,0,{s:[.46,.44,.45],shade:.08}); face(q,-.04,0); q(lump(3,2,.1),hair,0,.0,-.12,{s:[.49,.46,.44]}); for(const k of [-1,1]) q(ball(8),hair,k*.4,-.12,.08,{s:[.1,.2,.14]});
   q(dome(22),col,0,.06,-.02,{s:[.55,.53,.56]}); q(ring(.54,.045,26),cream,0,.075,-.02,{r:[H,0,0]}); q(box(.13,.05,.62,.02),cream,0,.555,-.06,{r:[.04,0,0]}); q(box(.13,.36,.05,.02),cream,0,.35,-.54,{r:[.45,0,0]}); q(box(.5,.05,.24,.02),col,0,.13,.54,{r:[.22,0,0]});
   q(ring(.5,.035,22),'#7a4a38',0,.26,-.02,{r:[H-.12,0,0]}); for(const k of [-1,1]){ q(cyl(.135,.135,.09,14),chrome,k*.15,.31,.47,{r:[H-.35,0,0]}); q(cyl(.105,.105,.1,14),'#8fd7e8',k*.15,.315,.485,{r:[H-.35,0,0]}); }
-  const head=new T.Mesh(hb.geo(),clay); head.castShadow=true; head.position.set(0,2.24,-.27); tilt.add(head);
+  const head=new T.Mesh(hb.geo(),clay); head.position.set(0,2.24,-.27); tilt.add(head);
   const N=9,sp=[],si=[]; for(let k=0;k<=N;k++) for(const s of [-1,1]) sp.push(s*.12,0,-k*.15); for(let k=0;k<N;k++){ const a=k*2; si.push(a,a+2,a+1,a+1,a+2,a+3); }
   const sg=new T.BufferGeometry(); sg.setAttribute('position',new T.Float32BufferAttribute(sp,3)); sg.setIndex(si); sg.computeVertexNormals();
-  const scarf=new T.Mesh(sg,new T.MeshStandardMaterial({color:you?'#ffd25e':'#ff9f7a',roughness:.9,side:T.DoubleSide})); scarf.position.set(.1,1.9,-.5); scarf.castShadow=true; scarf.frustumCulled=false; tilt.add(scarf);
+  const scarf=new T.Mesh(sg,new T.MeshStandardMaterial({color:you?'#ffd25e':'#ff9f7a',roughness:.9,side:T.DoubleSide})); scarf.position.set(.1,1.9,-.5); scarf.frustumCulled=false; tilt.add(scarf);
   const ph=i*1.7;
   return {root,tilt,head,update(t,speed,lean,turn){ tilt.rotation.z=lean; tilt.position.y=Math.abs(speed)>.4?Math.sin(t*17+ph)*.014:Math.sin(t*2.2+ph)*.008; head.rotation.set(Math.sin(t*1.3+ph)*.03,turn*.45+Math.sin(t*.7+ph)*.1*(speed<1),-lean*.55);
     const a=sg.attributes.position, f=Math.min(1,Math.abs(speed)/8); for(let k=0;k<=N;k++){ const u=k/N, w=Math.sin(t*(5+f*7)-k*.8+ph)*(.05+f*.09)*u, y=-(1-f)*u*.95+w, z=-u*(.2+1.2*f)-.16*u*(1-f), x=Math.cos(t*4-k*.6+ph)*.07*u; for(let s=0;s<2;s++) a.setXYZ(k*2+s,(s?1:-1)*(.12+.03*u)+x,y,z); } a.needsUpdate=true; sg.computeVertexNormals(); }};
@@ -69,9 +69,9 @@ const tmp=new T.Object3D(), m1=new T.Matrix4(), m2=new T.Matrix4();
 export class Crowd{
   constructor(scene,lamps,towns,ground){
     this.people=[]; this.sets=[]; this.pets=[];
-    for(const t of towns) for(let v=0;v<3;v++){ const mine=t.lamps.filter((l,i)=>i%3===v), [g,ag]=folk(t.id,v), body=new T.InstancedMesh(g,clay,mine.length), arm=new T.InstancedMesh(ag,clay,mine.length); for(const m of [body,arm]){ m.castShadow=true; m.frustumCulled=false; m.visible=false; m.instanceMatrix.setUsage(T.DynamicDrawUsage); scene.add(m); }
+    for(const t of towns) for(let v=0;v<3;v++){ const mine=t.lamps.filter((l,i)=>i%3===v), [g,ag]=folk(t.id,v), body=new T.InstancedMesh(g,clay,mine.length), arm=new T.InstancedMesh(ag,clay,mine.length); for(const m of [body,arm]){ m.frustumCulled=false; m.visible=false; m.instanceMatrix.setUsage(T.DynamicDrawUsage); scene.add(m); }
       const set={body,arm,t}; this.sets.push(set); mine.forEach((l,k)=>{ const s=l.r>30&&l.r<42||l.r<30?1:-1, a=l.a+1.7/l.r, r=l.r+(l.r===45||l.r<30?.7:-.7), x=t.x+Math.sin(a)*r, z=t.z+Math.cos(a)*r, facing=(l.r===39)?l.a:l.a+Math.PI; this.people.push({l,set,k,x,y:ground(x,z),z,facing}); }); }
-    for(const t of towns){ const g=animal(t.id), n=5, m=new T.InstancedMesh(g,clay,n); m.castShadow=true; m.frustumCulled=false; scene.add(m); const list=[]; for(let i=0;i<n;i++){ const a=t.ph+i*TAU/n+.5, r=i%2?13.4:(t.id==='sun'?24.6:18.6); list.push({x:t.x+Math.sin(a)*r,z:t.z+Math.cos(a)*r,ry:a*3+i}); } this.pets.push({m,list,t}); this.ground=ground; }
+    for(const t of towns){ const g=animal(t.id), n=5, m=new T.InstancedMesh(g,clay,n); m.frustumCulled=false; scene.add(m); const list=[]; for(let i=0;i<n;i++){ const a=t.ph+i*TAU/n+.5, r=i%2?13.4:(t.id==='sun'?24.6:18.6); list.push({x:t.x+Math.sin(a)*r,z:t.z+Math.cos(a)*r,ry:a*3+i}); } this.pets.push({m,list,t}); this.ground=ground; }
   }
   update(t,pos){
     for(const s of this.sets){ const near=Math.hypot(pos.x-s.t.x,pos.z-s.t.z)<115; s.body.visible=s.arm.visible=near; }

@@ -1,6 +1,6 @@
 // The world of Lantern Town: four island towns joined by bridges.
 import * as T from 'three';
-import {TAU,rand,pick,between,box,cyl,ball,dome,pill,ring,lathe,lump,gable,prism,sweep,frond,mat,Builder,Cards,clay,foliage,NOISE,U,LEAF,GRASS,FLOWER,BLOSSOM} from './build.js?v=3';
+import {TAU,rand,pick,between,box,cyl,ball,dome,pill,ring,lathe,lump,gable,prism,sweep,frond,mat,Builder,Cards,clay,foliage,NOISE,U,LEAF,GRASS,FLOWER,BLOSSOM} from './build.js?v=4';
 
 export const polar=(r,a)=>[r*Math.sin(a),r*Math.cos(a)];
 const PI=Math.PI, H=PI/2, D=196, SEA=-.6;
@@ -54,6 +54,16 @@ function street(t,lx,lz){
   const r=Math.hypot(lx,lz); let d=r-PLAZA; for(const q of RINGS) d=Math.min(d,Math.abs(r-q)-2.1);
   t.spokes.forEach((a,i)=>{ const [ux,uz]=polar(1,a), al=lx*ux+lz*uz, la=Math.abs(lx*uz-lz*ux); const out=i===0||t.id==='harbour'?t.R:RINGS[1]; if(al>PLAZA-2&&al<out) d=Math.min(d,la-2.1); });
   return d;
+}
+
+// the street under a rider that runs roughly the way they are heading: its direction, how far off centre they are, and how it bends
+export function lane(x,z,h){
+  let best=null, bd=.5; const test=(a,off,bend)=>{ for(const s of [0,PI]){ const d=Math.atan2(Math.sin(a+s-h),Math.cos(a+s-h)); if(Math.abs(d)<bd){ bd=Math.abs(d); best={diff:d,off:s?-off:off,bend:s?-bend:bend}; } } };
+  for(const b of BRIDGES){ const al=x*b.ux+z*b.uz, la=x*b.uz-z*b.ux; if(al>b.r0-6&&al<b.r1+6&&Math.abs(la)<3) test(b.a,la,0); }
+  const t=townAt(x,z), lx=x-t.x, lz=z-t.z, r=Math.hypot(lx,lz); if(r<PLAZA||best) return best;
+  for(const q of RINGS) if(Math.abs(r-q)<2.8) test(Math.atan2(lx,lz)+H,q-r,1/q);
+  t.spokes.forEach((a,i)=>{ const [ux,uz]=polar(1,a), al=lx*ux+lz*uz, la=lx*uz-lz*ux; if(al>0&&al<(i===0||t.id==='harbour'?t.R:RINGS[1])&&Math.abs(la)<2.8) test(a,la,0); });
+  return best;
 }
 
 // ---------- ground: each island has a painted map ----------
@@ -243,14 +253,14 @@ export function buildWorld(scene){
   // ---------- sea rocks, boats, clouds ----------
   for(let i=0;i<26;i++){ const a=rand()*TAU, r=between(85,250), x=Math.sin(a)*r, z=Math.cos(a)*r; if(TOWNS.some(t=>Math.hypot(x-t.x,z-t.z)<t.R+9)||onBridge(x,z,9)) continue; const s=between(1.2,4); rock(solidB,x,-1,z,s,'#a89c94'); rock(solidB,x+s,-1.1,z+s*.4,s*.6,'#b8aca0'); }
   const addMesh=(g,m,o={})=>{ const k=new T.Mesh(g,m); k.castShadow=!o.noCast; k.receiveShadow=!o.noRecv; scene.add(k); return k; };
-  solidB.bake().forEach(g=>addMesh(g,clay)); cards.bake().forEach(g=>addMesh(g,foliage,{noRecv:true}));
+  solidB.bake().forEach(g=>addMesh(g,clay,{noCast:g.userData.small})); cards.bake().forEach(g=>addMesh(g,foliage,{noRecv:true}));
   movers.tufts=tufts.bake().map(g=>addMesh(g,foliage,{noCast:true}));
   const tris=solidB.tris;
 
   const boatB=new Builder(); { const p=boatB.at(); p(lathe('hull',[[0,-.55],[.5,-.5],[.86,-.1],[1,.42],[.92,.42],[.8,.05],[0,-.1]],20),'#e2614c',0,0,0,{s:[1.15,1,2.5]}); p(ring(.98,.07,22),'#fff1d8',0,.42,0,{r:[H,0,0],s:[1.15,2.5,1]}); p(box(1.7,.1,.4,.03),'#c08a58',0,.2,-.7); p(cyl(.07,.09,4.2,8),'#8a5d40',0,2.2,.3); p(ball(6),'#ffd777',0,4.35,.3,{s:.12}); p(cyl(.2,.2,.3,8),'#ffd98a',0,.75,-1.9,{lamp:99}); }
   const sail=new T.BufferGeometry(); { const pts=[],ix=[],N=7; for(let i=0;i<=N;i++) for(let j=0;j<=N;j++){ const u=i/N,v=j/N; pts.push(Math.sin(v*PI)*Math.sin(PI*Math.min(1,u*1.1))*.55*(1-v*.4), .7+v*3.3, .35-u*2*(1-v)); } for(let i=0;i<N;i++) for(let j=0;j<N;j++){ const a=i*(N+1)+j; ix.push(a,a+1,a+N+1,a+1,a+N+2,a+N+1); } sail.setAttribute('position',new T.Float32BufferAttribute(pts,3)); sail.setIndex(ix); sail.computeVertexNormals(); }
   const sp=boatB.at(); sp(sail,'#fff8e6',.02,0,0); const boatG=boatB.geo(); movers.boats=[];
-  for(const [x,z,a] of [[10,72,.5],[-13,76,2.2],[20,79,3.6],[-24,72,1],[34,88,4],[-60,70,1.2],[74,64,2],[110,46,3],[-104,-52,.4],[60,-96,2.5]]){ const m=addMesh(boatG,clay); m.position.set(x,SEA,z); m.rotation.y=a; movers.boats.push(m); halos.push([x,.2,z,1.3]); }
+  for(const [x,z,a] of [[10,72,.5],[-13,76,2.2],[20,79,3.6],[-24,72,1],[34,88,4],[-60,70,1.2],[74,64,2],[110,46,3],[-104,-52,.4],[60,-96,2.5]]){ const m=addMesh(boatG,clay,{noCast:true}); m.position.set(x,SEA,z); m.rotation.y=a; movers.boats.push(m); halos.push([x,.2,z,1.3]); }
   const cb=new Builder(), cp=cb.at(); for(const [x,yy,z,s] of [[0,0,0,1],[1.25,-.18,.2,.74],[-1.3,-.2,0,.7],[.45,.42,-.2,.66],[-2.1,-.38,.15,.42],[2.1,-.36,0,.45]]) cp(lump(2,2,.1),'#ffffff',x,yy,z,{s:[s*1.2,s*.75,s],shade:.16});
   const cg=cb.geo(), cm=new T.MeshStandardMaterial({color:'#ffffff',roughness:1,emissive:'#ffffff',emissiveIntensity:.24,fog:true}); movers.cloudMat=cm; movers.clouds=[];
   for(let i=0;i<22;i++){ const a=i*TAU/22+rand()*.2, r=between(120,300), m=new T.Mesh(cg,cm); m.position.set(Math.sin(a)*r,between(36,74),Math.cos(a)*r); m.scale.setScalar(between(6,13)); m.rotation.y=rand()*TAU; scene.add(m); movers.clouds.push(m); }
@@ -266,7 +276,7 @@ const landmark={
     p(lathe('cap',[[2.15,0],[2.05,.25],[1.5,1.15],[.7,1.85],[0,2.1]],20),'#d9574a',0,7.3,0,{shade:.15}); p(ball(8),'#ffd777',0,9.5,0,{s:.22}); doorAndSteps((g,c,x,y,z,o)=>p(g,c,x,y+.75,z,o),2.52,'#4f8f88','#8c5c40');
     for(const a of [1.2,-1.2,PI]) win(p,Math.sin(a)*2.2,3.6,Math.cos(a)*2.2,L,{ry:a}); win(p,0,4.5,2.12,L,{}); p(cyl(.22,.22,1.4,8),'#8c5c40',0,6.6,2.2,{r:[H,0,0]});
     const bb=new Builder(), q=bb.at(); q(ball(10),'#ffd777',0,0,.1,{s:.3}); for(let i=0;i<4;i++){ const m=mat(0,0,0,0,0,i*H), a=bb.at(m); a(box(.16,4.7,.14,.04),'#8c5c40',0,2.35,0); for(let k=0;k<6;k++) a(box(1.05,.07,.07,.02),'#a8714a',.55,1.1+k*.66,0); a(box(1,3.5,.05,.02),'#fff6e0',.56,2.75,-.03); }
-    const blades=new T.Mesh(bb.geo(),clay); blades.castShadow=true; blades.position.set(0,y0+6.6,2.98); scene.add(blades); movers.blades=blades; solid(0,0,3.4,y0+9);
+    const blades=new T.Mesh(bb.geo(),clay); blades.position.set(0,y0+6.6,2.98); scene.add(blades); movers.blades=blades; solid(0,0,3.4,y0+9);
     // market stalls round the square
     for(let i=0;i<4;i++){ const a=PI/4+i*H, [lx,lz]=polar(10.4,a), q=b.at(mat(lx,island(t,lx,lz),lz,a+PI)), col=['#e2614c','#4d86b8','#e8a13c','#5a9a8a'][i]; for(const x of [-1,1]) for(const z of [-1,1]) q(cyl(.07,.07,2.5+(z<0?.35:0),6),'#8c5c40',x*1.25,1.25,z*.75); for(let k=0;k<8;k++) q(box(.36,.08,2.1,.03),k%2?'#fff6e2':col,-1.24+k*.355,2.6,0,{r:[.18,0,0]});
       q(box(2.6,.85,.9,.08),'#c08a58',0,.45,.35); for(let k=0;k<12;k++) q(ball(7),pick(['#ff8f4f','#e8574a','#9fcf5a','#ffd25e']),-1.05+(k%6)*.42,.98,.15+Math.floor(k/6)*.36,{s:.17}); q(cyl(.13,.13,.26,8),'#ffd98a',0,2.2,.8,{lamp:99}); halos.push([lx-Math.sin(a)*.8,island(t,lx,lz)+2.2,lz-Math.cos(a)*.8,1.5]); solid(lx,lz,1.35,y0+3); }

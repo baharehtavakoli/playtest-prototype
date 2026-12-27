@@ -96,14 +96,16 @@ export class Builder{
   add(base,g,color,x,y,z,o={}){
     const r=o.r||[0,0,0], s=o.s===undefined?1:o.s, S=Array.isArray(s)?s:[s,s,s];
     const m=mat(x,y,z,r[1],r[0],r[2],S[0],S[1],S[2]); if(base) m.premultiply(base);
-    const e=m.elements, key=this.cell?Math.floor(e[12]/this.cell)+','+Math.floor(e[14]/this.cell):'0';
+    // small trims go in their own mesh: they are drawn, but not drawn a second time for shadows nobody can see
+    if(!g.boundingBox) g.computeBoundingBox(); const bb=g.boundingBox, dim=[(bb.max.x-bb.min.x)*Math.abs(S[0]),(bb.max.y-bb.min.y)*Math.abs(S[1]),(bb.max.z-bb.min.z)*Math.abs(S[2])].sort((p,q)=>p-q), small=dim[1]<.55&&dim[2]<3;
+    const e=m.elements, key=this.cell?Math.floor(e[12]/this.cell)+','+Math.floor(e[14]/this.cell)+(small?',s':''):'0';
     if(!this.items.has(key)) this.items.set(key,[]);
     this.items.get(key).push({g,m,color,sway:o.sway||0,lamp:o.lamp===undefined?0:o.lamp+1,shade:o.shade||0});
   }
   at(base){ return (g,color,x=0,y=0,z=0,o)=>this.add(base,g,color,x,y,z,o); }
   bake(){
     const out=[];
-    for(const list of this.items.values()){
+    for(const [key,list] of this.items){
       let nv=0, ni=0; for(const {g} of list){ nv+=g.attributes.position.count; ni+=g.index?g.index.count:g.attributes.position.count; }
       const P=new Float32Array(nv*3), N=new Float32Array(nv*3), C=new Float32Array(nv*3), A=new Float32Array(nv*2), I=new Uint32Array(ni); let v=0,i=0;
       for(const {g,m,color,sway,lamp,shade} of list){
@@ -119,7 +121,7 @@ export class Builder{
         v+=gp.count;
       }
       const g=new T.BufferGeometry(); g.setAttribute('position',new T.BufferAttribute(P,3)); g.setAttribute('normal',new T.BufferAttribute(N,3)); g.setAttribute('color',new T.BufferAttribute(C,3)); g.setAttribute('aux',new T.BufferAttribute(A,2)); g.setIndex(new T.BufferAttribute(I,1));
-      g.computeBoundingSphere(); this.tris+=ni/3; out.push(g);
+      g.computeBoundingSphere(); this.tris+=ni/3; g.userData.small=key.endsWith('s'); out.push(g);
     }
     this.items.clear(); return out;
   }
