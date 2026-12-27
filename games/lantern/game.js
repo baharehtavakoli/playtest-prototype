@@ -2,9 +2,9 @@
 import * as T from 'three';
 import {social} from '../_kit/social.js';
 import {sound} from '../_kit/sound.js';
-import {TAU,U,LAMPS,NOISE} from './build.js?v=4';
-import {TOWNS,BRIDGES,lane,buildWorld,ground,free,hit,townAt,network} from './world.js?v=4';
-import {makeRider,Crowd} from './actors.js?v=4';
+import {TAU,U,LAMPS,NOISE} from './build.js?v=5';
+import {TOWNS,BRIDGES,lane,along,nextTurn,buildWorld,ground,free,hit,townAt,network} from './world.js?v=5';
+import {makeRider,Crowd} from './actors.js?v=5';
 
 const sfx=sound({root:65,scale:[0,2,4,7,9],tempo:.75,air:'waves',pad:[0,4,7,9]});
 const $=id=>document.getElementById(id), clamp=T.MathUtils.clamp, damp=T.MathUtils.damp, pickL=a=>a[Math.floor(Math.random()*a.length)];
@@ -116,7 +116,7 @@ function blobs(){ let n=0; const put=(x,z,ry,w,l)=>{ if(n>=BL||Math.hypot(x-came
 // ---------- game state ----------
 const HOME=[0,44.5], keys=new Set(), joy=$('joy'), nub=$('nub'), pos=new T.Vector3(HOME[0],ground(...HOME),HOME[1]), aim=new T.Vector3(), off=new T.Vector3(), proj=new T.Vector3();
 let driveId=null,lookId=null,startX,startY,lastX,lastY,stickX=0,stickY=0,orbit=0,pitch=.27,camLen=9;
-let state='intro',score=0,count=0,elapsed=0,heading=Math.PI,speed=0,lean=0,turnS=0,free0=0,view=Math.PI,now=0,festival=0,lastBurst=0,session=0,town=null,toastT=0,dusk=0,tiltX=0,show=null,ready=false;
+let state='intro',score=0,count=0,elapsed=0,heading=Math.PI,speed=0,lean=0,turnS=0,held=0,heldSide=0,turnTo=null,street=null,dodge=0,spin=0,view=Math.PI,now=0,festival=0,lastBurst=0,session=0,town=null,toastT=0,dusk=0,tiltX=0,show=null,ready=false;
 const litIn=t=>t.lamps.reduce((n,l)=>n+l.lit,0), left=()=>lamps.length-count;
 const saveNow=()=>report('save',{data:{v:2,lit:lamps.filter(l=>l.lit).map(l=>l.i),score,x:pos.x,z:pos.z,heading}});
 function release(){ keys.clear(); driveId=lookId=null; stickX=stickY=0; joy.hidden=true; }
@@ -151,9 +151,15 @@ function guide(){
 // ---------- controls ----------
 const input=renderer.domElement;
 input.addEventListener('pointerdown',e=>{ if(state!=='running') return;
-  if(e.clientX<innerWidth*.6&&driveId===null){ driveId=e.pointerId; startX=e.clientX; startY=e.clientY; joy.style.left=startX+'px'; joy.style.top=Math.min(startY,innerHeight-116)+'px'; nub.style.transform=''; joy.hidden=false; }
+  // the first finger (or the left mouse button) always drives, wherever it lands; a second finger or the right button looks around
+  if(driveId===null&&e.button!==2){ driveId=e.pointerId; startX=e.clientX; startY=e.clientY; place(); nub.style.transform=''; joy.hidden=false; }
   else if(lookId===null){ lookId=e.pointerId; lastX=e.clientX; lastY=e.clientY; } else return; try{ input.setPointerCapture(e.pointerId); }catch(_){} });
-input.addEventListener('pointermove',e=>{ if(e.pointerId===driveId){ let x=(e.clientX-startX)/42,y=(startY-e.clientY)/42; const n=Math.max(1,Math.hypot(x,y)); stickX=x/n; stickY=y/n; nub.style.transform='translate('+stickX*24+'px,'+(-stickY*24)+'px)'; }
+const place=()=>{ joy.style.left=startX+'px'; joy.style.top=Math.min(startY,innerHeight-116)+'px'; };
+input.addEventListener('contextmenu',e=>e.preventDefault());
+input.addEventListener('pointermove',e=>{ if(e.pointerId===driveId){ let x=(e.clientX-startX)/46,y=(startY-e.clientY)/46; const n=Math.hypot(x,y);
+    // the stick's base trails a finger that runs past the rim, so straightening up is always a short move away
+    if(n>1){ x/=n; y/=n; startX=e.clientX-x*46; startY=e.clientY+y*46; place(); }
+    stickX=x; stickY=y; nub.style.transform='translate('+x*24+'px,'+(-y*24)+'px)'; }
   else if(e.pointerId===lookId){ orbit-=(e.clientX-lastX)*.009; pitch=clamp(pitch+(e.clientY-lastY)*.004,.08,.95); lastX=e.clientX; lastY=e.clientY; } });
 const up=e=>{ if(e.pointerId===driveId){ driveId=null; stickX=stickY=0; joy.hidden=true; } if(e.pointerId===lookId) lookId=null; }; for(const n of ['pointerup','pointercancel','lostpointercapture']) input.addEventListener(n,up);
 const okKeys=new Set(['KeyW','KeyS','KeyA','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space']);
@@ -161,15 +167,28 @@ addEventListener('keydown',e=>{ if(state==='running'&&okKeys.has(e.code)){ e.pre
 const key=(...c)=>+c.some(k=>keys.has(k));
 
 function drive(dt){
-  const th=clamp(stickY+key('ArrowUp','KeyW')-key('ArrowDown','KeyS'),-1,1), raw=clamp(stickX+key('ArrowRight','KeyD')-key('ArrowLeft','KeyA'),-1,1);
-  // sideways on the stick alone still rolls forward, so one thumb is enough
-  const tn=Math.sign(raw)*Math.pow(Math.abs(raw),1.5), go=Math.abs(tn)>.5&&Math.abs(th)<.3&&driveId!==null?.45:th, brake=key('Space')||go*speed<-.2;
+  const kx=key('ArrowRight','KeyD')-key('ArrowLeft','KeyA'), ky=key('ArrowUp','KeyW')-key('ArrowDown','KeyS'), push=Math.hypot(stickX,stickY), ang=Math.atan2(stickX,stickY), back=ky<0||(push>.3&&Math.abs(ang)>2.4);
+  // a stick pushed roughly forward means straight on: nobody holds a thumb or a mouse perfectly upright
+  const su=push>.25&&!back?Math.sign(ang)*clamp((Math.abs(ang)-.36)/.95,0,1):0, u=clamp(su+kx,-1,1), go=back?-1:clamp(ky+(push>.15?Math.min(1,push*1.3):0),0,1), stop=key('Space'), brake=stop||go*speed<-.2;
   if(brake&&Math.abs(speed)>4&&Math.random()<.4) burst(pos.x,pos.y+.2,pos.z,2,.9,'#8a7a62',.5);
-  // steering eases in and gets calmer with speed; tight corners slow the scooter a little
-  speed=damp(speed,key('Space')?0:go*(go<0?4:11.5*(1-Math.abs(turnS)*.28)),brake?6:1.9,dt); turnS=damp(turnS,tn,tn?4.5:12,dt); heading-=turnS*(speed<-.2?-1:1)*Math.max(1.05,1.9-Math.abs(speed)*.075)*dt;
-  // hands off the bars: the scooter settles into the street and follows its bend
-  free0=Math.abs(tn)<.12?free0+dt:0;
-  if(speed>2){ const l=lane(pos.x,pos.z,heading); if(l) heading+=l.bend*speed*dt*(1-Math.min(1,Math.abs(turnS)))+(l.diff-clamp(l.off*.16,-.3,.3))*(1-Math.exp(-2.4*clamp((free0-.12)*2.5,0,1)*dt)); } lean=damp(lean,turnS*Math.min(Math.abs(speed)*.04,.36),8,dt);
+  const side=Math.abs(u)>.5?Math.sign(u):0; if(side&&side===heldSide) held+=dt; else { held=0; heldSide=side; }
+  let l=speed>1.5?lane(pos.x,pos.z,heading):null, rate=0, onStreet=false;
+  // On a street the scooter keeps to it by itself; a nudge only moves it to that side. Holding left or right takes the next street
+  // on that side, all the way round the corner. Where there is none, it leaves the street, and keeping on holding turns it right round.
+  if(turnTo){ const c=along(turnTo.id,pos.x,pos.z,heading); turnTo.t+=dt; if(!c||turnTo.t>5||go<=0||(side&&side!==turnTo.side)||(turnTo.t>.3&&Math.hypot(pos.x-turnTo.x,pos.z-turnTo.z)<.4*turnTo.t)) turnTo=null; else if(Math.abs(c.off)<1.2&&Math.abs(c.diff)<.3){ street=turnTo.id; turnTo=null; held=Math.min(held,-.8); } else { l=c; onStreet=true; } }
+  if(!turnTo&&held>.2&&speed>1.5){ const id=nextTurn(pos.x,pos.z,heading,side,l&&l.id); if(id){ turnTo={id,side,t:0,x:pos.x,z:pos.z}; } }
+  if(!turnTo&&l&&held<.38){ onStreet=true; street=l.id; }
+  if(!turnTo&&!onStreet&&held>.38&&street){ const c=along(street,pos.x,pos.z,heading); if(c&&side*c.diff>1.5&&Math.abs(c.off)<14){ const id=street.slice(0,-1)+(street.endsWith('+')?'-':'+'); turnTo={id,side,t:0,x:pos.x,z:pos.z}; } }
+  if(!onStreet&&!held&&!turnTo) street=null;
+  const corner=turnTo&&l?clamp(1.5-Math.abs(l.off)/9,0,1)*Math.min(1,Math.abs(l.diff)):0;
+  speed=damp(speed,stop?0:go*(go<0?4:11*(1-Math.max(Math.abs(turnS)*.38,corner*.45))),brake||corner>.3?4:1.9,dt);
+  if(onStreet){ const reach=turnTo?1.35:.36, want=l.diff-clamp((l.off+(turnTo||held<0?0:u*1.7))*(turnTo?.3:.17),-reach,reach); rate=clamp(want*3.4,-2.5,2.5)+l.bend*speed; }
+  turnS=damp(turnS,onStreet?0:u,u?5:10,dt);
+  if(!onStreet) rate=-turnS*(speed<-.2?-1:1)*Math.max(1.15,1.95-Math.abs(speed)*.075)*Math.min(1,Math.abs(speed)/2+.15);
+  // something solid or the sea ahead: lean towards the open side instead of running into it
+  if(speed>2&&!onStreet){ const clear=(h,far)=>{ for(let d=1.2;d<=far;d+=.8) if(!free(pos.x+Math.sin(h)*d,pos.z+Math.cos(h)*d)) return d; return 99; }, far=2+speed*.42, d0=clear(heading,far);
+    if(d0<99){ const s0=u?-Math.sign(u):dodge||1; let pick=0; for(const a of [.3,.6,.95,1.35]){ if(clear(heading+a*s0,far)===99){ pick=s0; break; } if(clear(heading-a*s0,far)===99){ pick=-s0; break; } } if(pick){ dodge=pick; rate+=pick*(1-d0/(far+1))*3.2; } } else dodge=0; }
+  spin=damp(spin,rate,14,dt); heading+=spin*dt; lean=damp(lean,-spin*.8*Math.min(Math.abs(speed)*.04,.36),8,dt);
   const x=pos.x+Math.sin(heading)*speed*dt, z=pos.z+Math.cos(heading)*speed*dt; if(free(x,z)){ pos.x=x; pos.z=z; } else if(free(x,pos.z)){ pos.x=x; speed*=1-1.5*dt; } else if(free(pos.x,z)){ pos.z=z; speed*=1-1.5*dt; } else speed*=.65;
   const y=ground(pos.x,pos.z), f=ground(pos.x+Math.sin(heading)*.8,pos.z+Math.cos(heading)*.8), b=ground(pos.x-Math.sin(heading)*.8,pos.z-Math.cos(heading)*.8); pos.y=damp(pos.y,y,18,dt); tiltX=damp(tiltX,-Math.atan2(f-b,1.6),9,dt);
   for(const l of lamps) if(!l.lit&&Math.hypot(pos.x-l.x,pos.z-l.z)<3.3) collect(l);
@@ -179,7 +198,7 @@ function drive(dt){
 function follow(dt){
   if(lookId===null&&Math.abs(speed)>.5) orbit=damp(Math.atan2(Math.sin(orbit),Math.cos(orbit)),0,1.5,dt);
   // the camera swings round a moment after the scooter, so small corrections do not shake the whole view
-  view+=Math.atan2(Math.sin(heading-view),Math.cos(heading-view))*(1-Math.exp(-dt*3.6));
+  view+=Math.atan2(Math.sin(heading-view),Math.cos(heading-view))*(1-Math.exp(-dt*3));
   const a=view+orbit, want=8.6+Math.abs(speed)*.12; aim.copy(pos); aim.y+=2.25; off.set(-Math.sin(a)*Math.cos(pitch),Math.sin(pitch),-Math.cos(a)*Math.cos(pitch)); let len=want;
   for(let t=.6;t<=want;t+=.3){ const x=aim.x+off.x*t,y=aim.y+off.y*t,z=aim.z+off.z*t; if(y<ground(x,z)+.5||hit(x,z,.35,y)){ len=Math.max(2.4,t-.5); break; } }
   camLen=len<camLen?damp(camLen,len,16,dt):damp(camLen,len,2.5,dt); camera.position.copy(aim).addScaledVector(off,camLen); camera.position.y=Math.max(camera.position.y,ground(camera.position.x,camera.position.z)+.5); aim.x+=Math.sin(a)*2; aim.z+=Math.cos(a)*2; camera.lookAt(aim);
@@ -246,7 +265,7 @@ function loop(t){
 document.addEventListener('visibilitychange',()=>{ last=performance.now(); release(); });
 $('info').textContent=phone?'Four towns, three bridges. Steer with one thumb and ride close to a lantern to light it.':'Four towns, three bridges. Drive with WASD or the arrow keys and ride close to a lantern to light it.';
 $('start').disabled=false; if(window.pendingPlayFlag&&window.pendingPlayFlag()) start(window.hostSave);
-window.__g={scene,sun,get state(){return state},get heading(){return heading},set heading(v){heading=view=v},pos,lamps,towns:TOWNS,ground,free,renderer,riders,collect,world,start,get speed(){return speed},get count(){return count}};
+window.__g={scene,sun,get state(){return state},get heading(){return heading},set heading(v){heading=view=v},pos,lamps,towns:TOWNS,ground,free,renderer,riders,collect,world,start,get speed(){return speed},get street(){return street},get view(){return view},get count(){return count}};
 // shaders are prepared in the background, so the feed around the game never freezes while it loads
 const go=()=>{ last=performance.now(); renderer.setAnimationLoop(loop); };
 camera.position.set(30,26,54); camera.lookAt(0,6,0); atmosphere(0,TOWNS[0],true); renderer.compileAsync(scene,camera).then(go,go);

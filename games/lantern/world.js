@@ -1,6 +1,6 @@
 // The world of Lantern Town: four island towns joined by bridges.
 import * as T from 'three';
-import {TAU,rand,pick,between,box,cyl,ball,dome,pill,ring,lathe,lump,gable,prism,sweep,frond,mat,Builder,Cards,clay,foliage,NOISE,U,LEAF,GRASS,FLOWER,BLOSSOM} from './build.js?v=4';
+import {TAU,rand,pick,between,box,cyl,ball,dome,pill,ring,lathe,lump,gable,prism,sweep,frond,mat,Builder,Cards,clay,foliage,NOISE,U,LEAF,GRASS,FLOWER,BLOSSOM} from './build.js?v=5';
 
 export const polar=(r,a)=>[r*Math.sin(a),r*Math.cos(a)];
 const PI=Math.PI, H=PI/2, D=196, SEA=-.6;
@@ -56,15 +56,24 @@ function street(t,lx,lz){
   return d;
 }
 
-// the street under a rider that runs roughly the way they are heading: its direction, how far off centre they are, and how it bends
-export function lane(x,z,h){
-  let best=null, bd=.5; const test=(a,off,bend)=>{ for(const s of [0,PI]){ const d=Math.atan2(Math.sin(a+s-h),Math.cos(a+s-h)); if(Math.abs(d)<bd){ bd=Math.abs(d); best={diff:d,off:s?-off:off,bend:s?-bend:bend}; } } };
-  for(const b of BRIDGES){ const al=x*b.ux+z*b.uz, la=x*b.uz-z*b.ux; if(al>b.r0-6&&al<b.r1+6&&Math.abs(la)<3) test(b.a,la,0); }
-  const t=townAt(x,z), lx=x-t.x, lz=z-t.z, r=Math.hypot(lx,lz); if(r<PLAZA||best) return best;
-  for(const q of RINGS) if(Math.abs(r-q)<2.8) test(Math.atan2(lx,lz)+H,q-r,1/q);
-  t.spokes.forEach((a,i)=>{ const [ux,uz]=polar(1,a), al=lx*ux+lz*uz, la=lx*uz-lz*ux; if(al>0&&al<(i===0||t.id==='harbour'?t.R:RINGS[1])&&Math.abs(la)<2.8) test(a,la,0); });
-  return best;
-}
+// every street as a line to follow: its direction at a point, how far left of its centre that point is, and how it bends
+let STREETS=null;
+const streets=()=>STREETS||(STREETS=[
+  ...BRIDGES.map((b,i)=>({id:'b'+i, at(x,z){ const al=x*b.ux+z*b.uz; return al>b.r0-6&&al<b.r1+6?{a:b.a,off:x*b.uz-z*b.ux,bend:0}:null; }})),
+  ...TOWNS.flatMap(t=>[
+    ...RINGS.map(q=>({id:t.id+q, at(x,z){ const lx=x-t.x, lz=z-t.z, r=Math.hypot(lx,lz); return r>PLAZA&&r<t.R?{a:Math.atan2(lx,lz)+H,off:q-r,bend:1/q}:null; }})),
+    ...t.spokes.map((a,i)=>{ const [ux,uz]=polar(1,a), end=i===0||t.id==='harbour'?t.R:RINGS[1]; return {id:t.id+'s'+i, at(x,z){ const lx=x-t.x, lz=z-t.z, al=lx*ux+lz*uz; return al>PLAZA&&al<end?{a,off:lx*uz-lz*ux,bend:0}:null; }}; })])]);
+const turnBetween=(a,h)=>Math.atan2(Math.sin(a-h),Math.cos(a-h));
+// one street in one direction ('+' or '-'), seen from here
+export function along(key,x,z,h){ const c=streets().find(c=>c.id===key.slice(0,-1)), p=c&&c.at(x,z); if(!p) return null; const s=key.endsWith('-'); return {id:key,diff:turnBetween(p.a+(s?PI:0),h),off:s?-p.off:p.off,bend:s?-p.bend:p.bend}; }
+// the street under the rider that runs roughly the way they are heading
+export function lane(x,z,h){ let best=null, bd=.62; for(const c of streets()){ const p=c.at(x,z); if(!p||Math.abs(p.off)>3.1) continue; for(const k of '+-'){ const l=along(c.id+k,x,z,h); if(Math.abs(l.diff)<bd){ bd=Math.abs(l.diff); best=l; } } } return best; }
+// the next street that opens to one side (1 right, -1 left) of the way ahead
+export function nextTurn(x,z,h,side,skip,reach=13){
+  for(let d=-4;d<=reach;d+=.5){ const px=x+Math.sin(h)*d, pz=z+Math.cos(h)*d;
+    for(const c of streets()){ if(skip&&c.id===skip.slice(0,-1)) continue; const p=c.at(px,pz); if(!p||Math.abs(p.off)>.5) continue;
+      for(const k of '+-'){ const l=along(c.id+k,px,pz,h), t=-side*l.diff, a=h+l.diff; if(t>.5&&t<2.5&&c.at(px+Math.sin(a)*9,pz+Math.cos(a)*9)) return c.id+k; } } }
+  return null; }
 
 // ---------- ground: each island has a painted map ----------
 function paint(t){

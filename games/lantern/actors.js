@@ -1,6 +1,6 @@
 // People, scooters and animals of Lantern Town.
 import * as T from 'three';
-import {TAU,box,cyl,ball,dome,pill,ring,lathe,lump,mat,Builder,clay} from './build.js?v=4';
+import {TAU,box,cyl,ball,dome,pill,ring,lathe,lump,mat,Builder,clay} from './build.js?v=5';
 const H=Math.PI/2;
 
 function face(p,y,z,s=1){ // eyes, cheeks, smile on a head of radius .46 at height y
