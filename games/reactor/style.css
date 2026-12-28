@@ -73,18 +73,20 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;touch-
 @keyframes up{from{transform:translateY(24px);opacity:0}}
 .gesture>*{pointer-events:none}
 .g-title{position:absolute;z-index:2;left:50%;top:-14px;transform:translateX(-50%);padding:3px 18px 4px;white-space:nowrap;border-radius:9px;background:linear-gradient(#2c4a4e,#15282b);border:1.5px solid #c0894a;box-shadow:var(--edge);font-weight:900;font-size:16px;line-height:1.2;color:#ffe9c4;text-shadow:0 1px 1px #120f0b}
-.g-well{position:absolute;left:50%;top:18px;bottom:15px;aspect-ratio:1;transform:translateX(-50%);border-radius:50%;background:radial-gradient(#525050,#12181c 72%);box-shadow:inset 0 4px 8px #000,0 0 0 3px #8a592b,0 0 0 4px #ffe2a9;display:grid;place-items:center}
-.g-rotor{will-change:transform;width:92%;height:92%;filter:drop-shadow(0 3px 2px #000a)}.g-rotor svg{display:block;width:100%;height:100%}
-.gesture--fix .g-rotor{transform-origin:50% 59.400%}
-.gesture--cool .g-well{aspect-ratio:auto;width:78px;border-radius:24px;padding:4px;place-items:end center;background:linear-gradient(90deg,#1c2a32,#0b1216 32% 68%,#1c2a32)}
-.gesture--cool .g-well:before{content:'';position:absolute;inset:12px 33px;border-radius:9px;background:#04080a;box-shadow:0 0 0 1.5px #3f5561}
-.gesture--cool .g-rotor{position:relative;width:auto;height:50%;aspect-ratio:1.18;display:grid;place-items:center;border-radius:20px;color:#fff3da;background:linear-gradient(#6bd3ff,#1763b4);box-shadow:inset 0 2px 1px #fff9,0 0 0 2px #e2b673}.gesture--cool .g-rotor svg{width:30px;height:30px;stroke-width:2.6}
-.idle.gesture--vent .g-rotor{animation:turn 1.1s ease-in-out infinite}@keyframes turn{70%,100%{transform:rotate(70deg)}}
-.idle.gesture--fix .g-rotor{animation:swing .9s ease-in-out infinite}@keyframes swing{25%{transform:rotate(-32deg)}75%{transform:rotate(32deg)}}
-.idle.gesture--cool .g-rotor{animation:glow .5s infinite alternate}@keyframes glow{to{filter:brightness(1.3)}}
-.g-lamp{position:absolute;left:11%;top:27%;width:30px;height:40px;border-radius:13px;border:3px solid #90552a;background:repeating-linear-gradient(#48200999 0 2px,transparent 2px 11px),radial-gradient(#fff9a3,#ffa51e 62%,#8a360b);box-shadow:0 0 9px #ffb035}
+.g-hold,.g-lever,.g-tap{position:absolute;left:50%;top:17px;bottom:15px;transform:translateX(-50%)}
+.g-hold{--p:0;aspect-ratio:1;padding:9px;border-radius:50%;background:conic-gradient(#0ef1c7 calc(var(--p)*360deg),#12181c 0);box-shadow:0 0 0 3px #8a592b,0 0 0 4px #ffe2a9,0 4px 9px #0007}
+.g-hold div{height:100%;border-radius:50%;display:grid;place-content:center;justify-items:center;color:#fff3da;font-weight:900;font-size:17px;line-height:1.1;text-shadow:0 2px 1px #140b06a0;background:radial-gradient(ellipse at 32% -20%,#fff8,transparent 58%),linear-gradient(165deg,#5cc4ff,#1763b4 72%);box-shadow:inset 0 2px 1px #fff9,inset 0 -3px 3px #0005,0 2px 3px #000a}.g-hold .icon{width:30px;height:30px;stroke-width:2.4}
+.gesture--cool:active .g-hold div{filter:brightness(1.12);transform:scale(.97)}
+.g-lever{width:86px;border-radius:24px;background:linear-gradient(90deg,#1c2a32,#0b1216 32% 68%,#1c2a32);box-shadow:inset 0 4px 8px #000,0 0 0 3px #8a592b,0 0 0 4px #ffe2a9}
+.g-lever:before{content:'';position:absolute;inset:12px 37px;border-radius:9px;background:#04080a;box-shadow:0 0 0 1.5px #3f5561}
+.g-arrow{position:absolute;left:0;right:0;top:8px;text-align:center;color:#ffe2a6;font-size:17px;line-height:1;animation:nudge .7s infinite alternate}@keyframes nudge{to{transform:translateY(-4px)}}
+.g-handle{will-change:transform;position:absolute;left:4px;right:4px;bottom:3px;height:46px;border-radius:21px;display:grid;place-items:center;color:#fff3da;background:radial-gradient(ellipse at 32% -30%,#fff8,transparent 58%),linear-gradient(165deg,#4becd1,#098a74 72%);box-shadow:inset 0 2px 1px #fff9,inset 0 -2px 2px #0004,0 0 0 2px #e2b673,0 4px 6px #000b}.g-handle .icon{width:31px;height:31px;stroke-width:2.4}
+.g-tap{width:172px;max-width:47%;display:flex;align-items:center;justify-content:center;gap:2%;border-radius:20px;background:radial-gradient(ellipse at 32% -30%,#fff8,transparent 58%),linear-gradient(165deg,#ffc061,#d4700f 72%);box-shadow:inset 0 2px 1px #fff9,inset 0 -3px 3px #0004,0 0 0 3px #8a592b,0 0 0 4px #ffe2a9,0 5px 9px #0008}
+.g-tap.hit{animation:tap .12s}@keyframes tap{50%{transform:translateX(-50%) translateY(3px) scale(.97)}}
+.bolt{width:20.500%;color:#8d5a24;transition:transform .14s,color .14s}.bolt svg{display:block;filter:drop-shadow(0 2px 1px #0007)}.bolt.next{color:#ffe9bd;animation:nudge .35s infinite alternate}.bolt.tight{color:#fff6df;transform:rotate(120deg) scale(.86)}
+.g-lamp{position:absolute;left:9%;top:27%;width:30px;height:40px;border-radius:13px;border:3px solid #90552a;background:repeating-linear-gradient(#48200999 0 2px,transparent 2px 11px),radial-gradient(#fff9a3,#ffa51e 62%,#8a360b);box-shadow:0 0 9px #ffb035}
 .g-lamp:after{content:'';position:absolute;left:-16px;width:56px;top:46px;height:22px;border-radius:3px;background:repeating-linear-gradient(#5b3a20 0 3px,#f2d3a4 3px 4px,transparent 4px 7px)}
-.done .g-lamp{background:repeating-linear-gradient(#04382b99 0 2px,transparent 2px 11px),radial-gradient(#e0fff2,#22d79c 62%,#046b4b);box-shadow:0 0 12px #23ffbd}.done .g-rotor{filter:drop-shadow(0 0 7px #23ffbd)}
+.done .g-lamp{background:repeating-linear-gradient(#04382b99 0 2px,transparent 2px 11px),radial-gradient(#e0fff2,#22d79c 62%,#046b4b);box-shadow:0 0 12px #23ffbd}
 .g-tip{position:absolute;right:6%;top:50%;width:76px;transform:translateY(-54%);text-align:center;font-weight:900;font-size:18px;line-height:1.2}.g-tip .icon{width:34px;height:34px;margin:0 auto 2px;color:#255c71;stroke-width:2.4}
 .g-bar{position:absolute;left:28%;right:28%;bottom:4px;height:6px;border-radius:4px;background:#472f22;overflow:hidden}.g-bar i{will-change:transform;display:block;height:100%;transform:scaleX(0);transform-origin:0 50%;background:#0ef1c7}
 

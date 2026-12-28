@@ -1,11 +1,11 @@
 // Game rules (from Pump Panic, by the same maker). world.js draws, ui.js is the console, config.js holds every number.
-import { CONFIG, TROUBLES, NO_TARGET, RANKS } from './config.js?v=2';
-import { createWorld, PUMP_POS } from './world.js?v=2';
-import { createUI, TOOLS } from './ui.js?v=2';
-import { sfx, unlock, isMuted, setMuted } from './audio.js?v=2';
-import { startMusic, stopMusic, setTension, playEndTag } from './music.js?v=2';
-import { makeRng, dailyInfo, getBest, saveBest } from './random.js?v=2';
-import { drawCard, shareResult, saveImage } from './share.js?v=2';
+import { CONFIG, TROUBLES, NO_TARGET, RANKS } from './config.js?v=3';
+import { createWorld, PUMP_POS } from './world.js?v=3';
+import { createUI, TOOLS } from './ui.js?v=3';
+import { sfx, unlock, isMuted, setMuted } from './audio.js?v=3';
+import { startMusic, stopMusic, setTension, playEndTag } from './music.js?v=3';
+import { makeRng, dailyInfo, getBest, saveBest } from './random.js?v=3';
+import { drawCard, shareResult, saveImage } from './share.js?v=3';
 
 const HOSTED = parent !== window;
 const tell = (type, extra = {}) => HOSTED && parent.postMessage({ src: 'game', type, ...extra }, '*');

@@ -14,7 +14,7 @@
 // It uses the same audio output as the sounds, so the mute button mutes it.
 // ─────────────────────────────────────────────────────────────
 
-import { getAudio, setSfxListener } from './audio.js?v=2';
+import { getAudio, setSfxListener } from './audio.js?v=3';
 
 const VOLUME = 0.3; // music level (sound effects are ~1)
 const BEAT = 60 / 126;

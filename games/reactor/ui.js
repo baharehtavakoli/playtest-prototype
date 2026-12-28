@@ -4,13 +4,13 @@
 //
 // The tool buttons are always at the bottom. Pressing one opens its
 // gesture right above them (the game picks the most urgent pump):
-//   COOL → press and HOLD, the lever climbs (water sprays while held)
-//   VENT → TURN the wheel
-//   FIX  → SWING the wrench left and right (tapping works too)
+//   COOL → press and HOLD until the ring is full (water sprays while held)
+//   VENT → DRAG the lever all the way up
+//   FIX  → TAP four times, one bolt per tap
 // The whole panel listens, so the thumb never has to cover the control.
 // ─────────────────────────────────────────────────────────────
 
-import { CONFIG, TROUBLES, TOOL_VERB } from './config.js?v=2';
+import { CONFIG, TROUBLES, TOOL_VERB } from './config.js?v=3';
 
 // ── Icons (simple line icons, color = currentColor) ──────────
 
@@ -24,13 +24,20 @@ export const ICONS = {
   boom: svg('<path d="M12 2l2 5 5-2-2 5 5 2-5 2 2 5-5-2-2 5-2-5-5 2 2-5-5-2 5-2-2-5 5 2z"/>'),
 };
 
-// The moving part of each panel
-const ROTORS = {
-  cool: ICONS.cool,
-  vent: `<svg viewBox="0 0 64 64" fill="none" stroke-linecap="round" aria-hidden="true"><circle cx="32" cy="32" r="26" stroke="#b9fff0" stroke-width="9.500"/><circle cx="32" cy="32" r="26" stroke="#14a08c" stroke-width="7"/><path d="M32 8v48M8 32h48" stroke="#7a4c22" stroke-width="8"/><path d="M32 8v48M8 32h48" stroke="#e2b673" stroke-width="5"/><circle cx="32" cy="6" r="4.500" fill="#fff1c4" stroke="#7a4c22" stroke-width="1.500"/><circle cx="32" cy="32" r="9" fill="#ffe5ae" stroke="#775028" stroke-width="3"/><circle cx="32" cy="32" r="4" fill="#655142"/></svg>`,
-  fix: `<svg viewBox="0 0 64 64" fill="none" stroke-linecap="round" aria-hidden="true"><path d="M32 34V8" stroke="#5f3a18" stroke-width="15"/><path d="M32 34V8" stroke="#ffc877" stroke-width="10"/><path d="M29.500 30V9" stroke="#fff0c9" stroke-width="2.500"/><circle cx="32" cy="38" r="15" fill="#ee9a3c" stroke="#5f3a18" stroke-width="3"/><path d="m32 29 8 4.500v9L32 47l-8-4.500v-9z" fill="#ffe3ab" stroke="#5f3a18" stroke-width="2"/></svg>`,
+// A bolt seen from above: hex head with a cross slot (rotates when tightened)
+const BOLT = `<svg viewBox="0 0 32 32" aria-hidden="true">
+  <path d="M16 2.5 27.7 9.25v13.5L16 29.5 4.3 22.75V9.25z" fill="currentColor" stroke="#0b1220" stroke-width="2.5" stroke-linejoin="round"/>
+  <circle cx="16" cy="16" r="7.5" fill="rgb(0 0 0 / 0.18)"/>
+  <path d="M16 10.5v11M10.5 16h11" stroke="#0b1220" stroke-width="3" stroke-linecap="round"/>
+</svg>`;
+
+// The control in the middle of each panel
+const CONTROLS = {
+  cool: `<div class="g-hold"><div>${ICONS.cool}HOLD</div></div>`,
+  vent: `<div class="g-lever"><span class="g-arrow">▲</span><div class="g-handle">${ICONS.vent}</div></div>`,
+  fix: `<div class="g-tap">${`<i class="bolt">${BOLT}</i>`.repeat(CONFIG.fixTaps)}</div>`,
 };
-const TIPS = { cool: 'Hold', vent: 'Turn', fix: 'Swing' };
+const TIPS = { cool: 'Hold', vent: 'Drag up', fix: 'Tap' };
 
 export const TOOLS = [
   { id: 'cool', label: 'COOL', fixes: 'heat' },
@@ -168,76 +175,63 @@ export function createUI(handlers) {
     cancelGesture();
     $('toasts').replaceChildren(); // the hint has done its job
     gesture.hidden = false;
-    gesture.className = `gesture gesture--${tool} idle`;
+    gesture.className = `gesture gesture--${tool}`;
     toolsEl.querySelector(`[data-tool="${tool}"]`).classList.add('active');
-    g = { tool, progress: 0, holding: false, angle: 0, turned: 0, clicks: 0, moved: 0, last: 0 };
+    g = { tool, progress: 0, holding: false, taps: 0 };
     gesture.innerHTML = `<p class="g-title">${TOOL_VERB[tool]} ${pumpName}</p>
       <span class="g-lamp"></span>
-      <div class="g-well"><div class="g-rotor">${ROTORS[tool]}</div></div>
+      ${CONTROLS[tool]}
       <p class="g-tip">${ICONS[tool]}${TIPS[tool]}</p>
       <span class="g-bar"><i></i></span>`;
-    el.rotor = gesture.querySelector('.g-rotor');
+    el.main = gesture.children[2];
+    el.handle = gesture.querySelector('.g-handle');
+    el.bolts = [...gesture.querySelectorAll('.bolt')];
+    el.bolts[0]?.classList.add('next');
     el.bar = gesture.querySelector('.g-bar i');
   }
 
-  // Finger angle around the middle of the wheel, in degrees
-  const angleAt = (e) => {
-    const r = el.rotor.parentNode.getBoundingClientRect();
-    return (Math.atan2(e.clientY - r.top - r.height / 2, e.clientX - r.left - r.width / 2) * 180) / Math.PI;
-  };
   const done = () => {
     g.progress = 1;
     g.finishIn = 0.1; // let the lamp turn green (counted on the game clock, in update())
     gesture.classList.add('done');
   };
-  // The wrench clicks each time a quarter of the work is done
-  const wrench = (p) => {
-    g.progress = Math.min(1, p);
-    while (g.clicks < CONFIG.fixClicks && g.progress >= (g.clicks + 1) / CONFIG.fixClicks - 1e-6) {
-      g.clicks++;
-      handlers.onTap();
-    }
-    if (g.progress >= 1) done();
+  // The lever moves as far as the finger does, wherever it landed on the panel
+  const pull = (y) => {
+    g.progress = Math.min(1, Math.max(0, (g.from - y) / (el.main.clientHeight - el.handle.offsetHeight)));
+    if (g.progress >= 0.95) done();
   };
 
   gesture.addEventListener('pointerdown', (e) => {
-    if (!g || g.finishIn != null || g.holding) return;
+    if (!g || g.finishIn != null) return;
+    if (g.tool === 'fix') {
+      // One bolt per tap: each tap spins the next bolt and drives it in
+      g.taps++;
+      handlers.onTap();
+      el.main.classList.remove('hit');
+      void el.main.offsetWidth;
+      el.main.classList.add('hit'); // little squash on every tap
+      el.bolts.forEach((b, i) => {
+        b.classList.toggle('tight', i < g.taps);
+        b.classList.toggle('next', i === g.taps);
+      });
+      g.progress = g.taps / CONFIG.fixTaps;
+      if (g.taps >= CONFIG.fixTaps) done();
+      return;
+    }
+    if (g.holding) return;
     try { gesture.setPointerCapture(e.pointerId); } catch {}
-    gesture.classList.remove('idle');
     g.holding = true;
     g.pointer = e.pointerId;
-    g.moved = 0;
-    g.last = g.tool === 'vent' ? angleAt(e) : e.clientX;
+    g.from = e.clientY;
   });
   gesture.addEventListener('pointermove', (e) => {
-    if (!g?.holding || g.finishIn != null || e.pointerId !== g.pointer) return;
-    if (g.tool === 'vent') {
-      const a = angleAt(e);
-      const d = ((a - g.last + 540) % 360) - 180;
-      g.last = a;
-      g.turned += d;
-      g.angle = g.turned;
-      g.progress = Math.min(1, Math.abs(g.turned) / CONFIG.ventTurn); // either direction is fine
-      if (g.progress >= 1) done();
-    }
-    if (g.tool === 'fix') {
-      const dx = e.clientX - g.last;
-      g.last = e.clientX;
-      g.moved += Math.abs(dx);
-      const before = g.angle;
-      g.angle = Math.max(-55, Math.min(55, g.angle + dx * 1.15));
-      wrench(g.progress + Math.abs(g.angle - before) / CONFIG.fixSwing);
-    }
+    if (g?.tool === 'vent' && g.holding && g.finishIn == null && e.pointerId === g.pointer) pull(e.clientY);
   });
   for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture'])
     gesture.addEventListener(ev, (e) => {
       if (!g?.holding || e.pointerId !== g.pointer) return;
       g.holding = false;
-      // A plain tap swings the wrench once
-      if (g.tool === 'fix' && ev === 'pointerup' && g.moved < 8 && g.finishIn == null) {
-        g.angle = g.angle > 0 ? -45 : 45;
-        wrench((g.clicks + 1) / CONFIG.fixClicks);
-      }
+      if (g.tool === 'vent' && g.finishIn == null) g.progress = 0; // the lever springs back
     });
 
   function finish() {
@@ -275,8 +269,8 @@ export function createUI(handlers) {
 
   function draw() {
     el.bar.style.transform = `scaleX(${g.progress})`;
-    if (g.tool === 'cool') el.rotor.style.transform = `translateY(${-g.progress * 100}%)`;
-    else if (!gesture.classList.contains('idle')) el.rotor.style.transform = `rotate(${g.angle}deg)`;
+    if (g.tool === 'cool') el.main.style.setProperty('--p', g.progress);
+    if (g.tool === 'vent') el.handle.style.transform = `translateY(${-g.progress * (el.main.clientHeight - el.handle.offsetHeight)}px)`;
   }
 
   // ── Floating badge above a pump ────────────────────────────

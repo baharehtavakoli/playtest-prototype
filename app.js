@@ -20,7 +20,7 @@ const PEOPLE = ['Nova','Mira','Tidebit','PixelOwl','Juno','Rafi','Sam','Lee','Av
 const pname = p => p==='PixelOwl' ? 'Pixel Owl' : p;
 
 const GAMES = [
-  {id:'reactor', added:Date.parse('2026-12-27'), tip:'Every pump shows the button it needs · three explosions end the shift', title:'Reactor Shift', maker:'lumen', genres:['Arcade','Sci-fi'], src:'games/reactor/index.html?v=2', cover:'games/reactor/cover.jpg?v=1', badge:'PLAYTEST · v0.1', grad:['#17494c','#f0902c'],
+  {id:'reactor', added:Date.parse('2026-12-27'), tip:'Every pump shows the button it needs · three explosions end the shift', title:'Reactor Shift', maker:'lumen', genres:['Arcade','Sci-fi'], src:'games/reactor/index.html?v=3', cover:'games/reactor/cover.jpg?v=1', badge:'PLAYTEST · v0.1', grad:['#17494c','#f0902c'],
    reward:'+40 pts · Brass wrench', pts:40, time:'2 min', q:'Did you always know which button to press?', mission:{text:'Save 10 pumps', goal:10, mins:2, atEnd:true}, community:{unit:'pumps saved', goal:10000, base:3480}, cont:sv=>`Play again · best ${(sv.best||0).toLocaleString('en-US')}`,
    seed:{sum:9*4.5, n:9, plays:640}, rewards:[['Brass wrench','Rate one build'],['Name the robot','Top 10 tester']],
    live:{n:41, world:'the engine room', events:[['Juno','saved 14 pumps in a row'],['Rafi','blew up the back row'],['Mira','finished a flawless shift'],['Nova','is waving at the cat']]}},

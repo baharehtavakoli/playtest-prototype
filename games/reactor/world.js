@@ -4,8 +4,8 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { CSS2DRenderer, CSS2DObject } from 'three/addons/renderers/CSS2DRenderer.js';
-import { createParticles } from './particles.js?v=2';
-import { createRobot } from './robot.js?v=2';
+import { createParticles } from './particles.js?v=3';
+import { createRobot } from './robot.js?v=3';
 
 const PW = 851, PH = 1847;
 const SCENE_BOTTOM = 1112; // plate pixels that must stay above the controls
@@ -103,7 +103,7 @@ export async function createWorld(container, reserved) {
   scene.add(key, rim, new THREE.HemisphereLight(0x9db8d8, 0x4a3626, 1.5));
   const flash = new THREE.PointLight(0xffa04a, 0, 14, 1.6); scene.add(flash);
 
-  const [pumpFile, robotFile] = await Promise.all(['pump.glb?v=2', 'robot.glb?v=2'].map((f) => new GLTFLoader().loadAsync(base + f)));
+  const [pumpFile, robotFile] = await Promise.all(['pump.glb?v=3', 'robot.glb?v=3'].map((f) => new GLTFLoader().loadAsync(base + f)));
 
   const mats = {
     paint: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.38 }),
